@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Ingreso | Gestión de Residuos</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root{--accent:#22c55e;--ring:#22c55e33;--danger:#ef4444}
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial;background:#0b1221;color:#e5e7eb;display:grid;place-items:center;height:100dvh}
+    .card{width:min(420px,96%);background:#0f172a;border:1px solid #1f2937;border-radius:20px;padding:22px;box-shadow:0 10px 30px #0008}
+
+    .logo-wrap{display:flex;justify-content:center;margin-bottom:12px}
+    .logo-ring{display:inline-flex;align-items:center;justify-content:center;padding:6px;border-radius:9999px;background:var(--accent);box-shadow:0 0 0 8px var(--ring), 0 12px 30px #000a}
+    .logo{width:150px;height:150px;border-radius:50%;object-fit:cover;display:block;background:#0b1221}
+
+    h1{font-size:20px;margin:8px 0 6px;text-align:center}
+    .muted{color:#94a3b8;font-size:13px;margin-bottom:16px;text-align:center}
+    form{display:grid;gap:12px}
+    label{font-size:13px;color:#cbd5e1}
+    input{width:100%;padding:12px 14px;border-radius:12px;border:1px solid #2a374f;background:#0b1221;color:#e5e7eb}
+    input:focus{border-color:var(--accent);box-shadow:0 0 0 6px var(--ring);outline:none}
+    .actions{display:flex;justify-content:space-between;align-items:center;margin-top:6px}
+    .btn{padding:12px 14px;border:none;border-radius:12px;font-weight:700;cursor:pointer}
+    .btn-primary{background:var(--accent);color:#052e14}
+    .link{color:#86efac;text-decoration:none;font-size:13px}
+    .error{display:none;color:var(--danger);font-size:13px}
+    .error.show{display:block}
+    .notice{display:none;color:#86efac;font-size:13px}
+    .notice.show{display:block}
+
+    #splash{position:fixed;inset:0;display:grid;place-items:center;background:#0b1221;z-index:999;opacity:1;transition:opacity .8s ease}
+    #splash.hide{opacity:0;pointer-events:none}
+    .logo-splash{height:240px;width:240px;border-radius:50%;object-fit:cover;display:block;box-shadow:0 0 0 10px var(--ring), 0 16px 40px #000a;border:6px solid var(--accent);background:#0b1221}
+
+    #welcome{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(11,18,33,.9);z-index:998;opacity:0;pointer-events:none;transition:opacity .25s ease}
+    #welcome.show{opacity:1;pointer-events:auto}
+    .welcome-card{background:#0f172a;border:1px solid #1f2937;border-radius:16px;padding:22px 24px;display:flex;flex-direction:column;align-items:center;gap:10px;box-shadow:0 10px 30px #000a}
+    .logo-welcome{height:64px;width:64px;border-radius:50%;object-fit:cover;display:block;border:4px solid var(--accent);box-shadow:0 0 0 6px var(--ring)}
+    .welcome-text{font-weight:700;text-align:center}
+
+    @media (prefers-reduced-motion: reduce){
+      #splash,#welcome{transition:none}
+    }
+  </style>
+</head>
+<body>
+  <!-- SPLASH -->
+  <div id="splash" aria-hidden="true">
+    <img src="img/jutiapa.jpeg" alt="" class="logo-splash" loading="eager" decoding="async">
+  </div>
+
+  <!-- Bienvenida -->
+  <div id="welcome" role="status" aria-live="polite">
+    <div class="welcome-card">
+      <img src="img/jutiapa.jpeg" alt="" class="logo-welcome" loading="eager" decoding="async">
+      <div class="welcome-text">¡Bienvenido, <span id="welcome-email"></span>!</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="logo-wrap">
+      <span class="logo-ring" aria-hidden="true">
+        <img src="img/jutiapa.jpeg" alt="Municipalidad de Jutiapa" class="logo" loading="eager" decoding="async">
+      </span>
+    </div>
+
+    <h1>Gestión de Residuos Municipalidad de Jutiapa</h1>
+    <div class="muted">Accede con tu correo electrónico</div>
+
+    <form id="form-login" autocomplete="on">
+      <label for="emailL">Correo</label>
+      <input id="emailL" type="email" placeholder="tucorreo@ejemplo.com" autocomplete="username" required />
+      <label for="passL">Contraseña</label>
+      <input id="passL" type="password" placeholder="••••••••" minlength="6" autocomplete="current-password" required />
+      <div class="actions">
+        <button id="btnLogin" class="btn btn-primary" type="submit">Entrar</button>
+        <a id="reset" class="link" href="#">¿Olvidaste tu contraseña?</a>
+      </div>
+      <div id="errorL" class="error" role="alert"></div>
+      <div id="noticeL" class="notice" role="status"></div>
+    </form>
+  </div>
+
+  <script type="module">
+    import { Auth, onAuthStateChanged, auth, ensureUserDoc } from "./firebase.js";
+
+    // Splash
+    const splash = document.getElementById('splash');
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const hideSplash = () => { splash.classList.add('hide'); setTimeout(() => splash?.remove(), prefersReduced ? 50 : 850); };
+    window.addEventListener('DOMContentLoaded', () => setTimeout(hideSplash, prefersReduced ? 50 : 900));
+
+    // Bienvenida
+    const welcome = document.getElementById('welcome');
+    const welcomeEmail = document.getElementById('welcome-email');
+    const showWelcomeAndGo = () => {
+      const mail = auth.currentUser?.email || '';
+      if (mail) welcomeEmail.textContent = mail;
+      welcome.classList.add('show');
+      setTimeout(() => { window.location.href = "./dashboard.html"; }, prefersReduced ? 100 : 1200);
+    };
+
+    // Redirección si ya está logueado
+    let justSignedIn = false;
+    onAuthStateChanged(auth, (user) => {
+      if (user && !justSignedIn) window.location.href = "./dashboard.html";
+    });
+
+    // LOGIN
+    const fLogin = document.getElementById('form-login');
+    const btnLogin = document.getElementById('btnLogin');
+    fLogin.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('emailL').value.trim().toLowerCase().replace(/\u200B/g,'');
+      const pass  = document.getElementById('passL').value;
+      const err   = document.getElementById('errorL');
+      const note  = document.getElementById('noticeL');
+      err.classList.remove('show'); note.classList.remove('show');
+
+      btnLogin.disabled = true;
+      try {
+        await Auth.signIn(email, pass);
+        if (auth.currentUser) await ensureUserDoc(auth.currentUser);
+        justSignedIn = true;
+        showWelcomeAndGo();
+      } catch (ex) {
+        const map = {
+          'auth/invalid-email': 'Correo inválido.',
+          'auth/user-not-found': 'Usuario no registrado.',
+          'auth/wrong-password': 'Contraseña incorrecta.',
+          'auth/too-many-requests': 'Demasiados intentos. Intenta más tarde.',
+          'auth/network-request-failed': 'Problema de red. Intenta de nuevo.'
+        };
+        document.getElementById('errorL').textContent = map[ex.code] || 'No se pudo iniciar sesión.';
+        document.getElementById('errorL').classList.add('show');
+        console.error('Auth error:', ex.code, ex);
+      } finally {
+        btnLogin.disabled = false;
+      }
+    });
+
+    // RESET PASSWORD
+    document.getElementById('reset').addEventListener('click', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('emailL').value.trim().toLowerCase().replace(/\u200B/g,'');
+      const err   = document.getElementById('errorL');
+      const note  = document.getElementById('noticeL');
+      err.classList.remove('show'); note.classList.remove('show');
+
+      if (!email) {
+        err.textContent = 'Escribe tu correo para enviarte el enlace.';
+        err.classList.add('show');
+        return;
+      }
+
+      try {
+        await Auth.reset(email); // tratará user-not-found como éxito neutro
+        note.textContent = 'Si el correo existe y tiene contraseña, te enviamos un enlace de restablecimiento.';
+        note.classList.add('show');
+      } catch (ex) {
+        console.error('reset error:', ex.code, ex.message);
+        if (ex.code === 'auth/invalid-email') {
+          err.textContent = 'Correo inválido.';
+        } else if (ex.code === 'auth/network-request-failed') {
+          err.textContent = 'Problema de red. Intenta de nuevo.';
+        } else if (ex.code === 'auth/too-many-requests') {
+          err.textContent = 'Demasiados intentos. Intenta más tarde.';
+        } else {
+          err.textContent = `No fue posible procesar la solicitud (${ex.code || 'desconocido'}).`;
+        }
+        err.classList.add('show');
+      }
+    });
+  </script>
+</body>
+</html>
+

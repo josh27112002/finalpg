@@ -1,0 +1,870 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Módulo: Rutas | Gestión de Residuos Jutiapa</title>
+  <link rel="icon" href="data:,">
+
+  <!-- Fuente -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+  <style>
+    :root {
+      --bg: #0f1115; --panel: #161a22; --muted: #8b94a7; --txt: #e6ecff;
+      --brand: #4f8cff; --brand-2: #22c55e; --warn: #f59e0b; --danger: #ef4444;
+      --line: #222735; --chip: #1e2430; --radius: 16px; --shadow: 0 10px 30px rgba(0,0,0,.35);
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0; font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, 'Helvetica Neue', Arial;
+      background: radial-gradient(1200px 800px at 10% -10%, rgba(79,140,255,.06), transparent),
+                  radial-gradient(1000px 600px at 110% 0%, rgba(34,197,94,.05), transparent), var(--bg);
+      color: var(--txt);
+    }
+
+    .layout { display: grid; grid-template-columns: 260px 1fr; min-height: 100vh; }
+
+    /* === Menú lateral (mismo estilo) === */
+    aside {
+      background: linear-gradient(180deg, #121622, #0f121b 50%, #0f1115);
+      border-right: 1px solid #1b2331;
+      padding: 20px 16px; position: sticky; top: 0; height: 100vh;
+    }
+    .logo { display:flex; align-items:center; gap:10px; font-weight:700; letter-spacing:.3px; }
+    .logo i { width:32px; height:32px; display:inline-grid; place-items:center; border-radius:10px; background:linear-gradient(135deg, var(--brand), #7aa7ff); box-shadow: var(--shadow); }
+    .tag { display:inline-block; padding:4px 8px; border-radius:999px; background:#122035; color:#9fc1ff; border:1px solid #23334d; font-size:.75rem; }
+    .pill { display:inline-block; padding:4px 8px; border-radius:999px; background:#122035; color:#b9ccff; border:1px solid #23334d; font-size:.75rem; }
+
+    nav { margin-top: 26px; display:flex; flex-direction:column; gap:8px; }
+    .nav-item { display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:12px; color:var(--muted); text-decoration:none; border:1px solid transparent; }
+    .nav-item:hover { background: #121623; color: var(--txt); border-color: #1a2333; }
+    .nav-item.active { background: #172033; color: var(--txt); border-color: #20304a; }
+
+    .aside-foot { margin-top:auto; font-size:.85rem; color: var(--muted); opacity:.9; }
+
+    header { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:16px 22px; border-bottom:1px solid var(--line); position:sticky; top:0; background:rgba(15,17,21,.75); backdrop-filter: blur(6px); z-index:5; }
+    .search { flex:1; display:flex; gap:10px; }
+    .search input, .toolbar select { padding:12px 14px; background:#0e1422; border:1px solid #1a2333; color:#fff; border-radius:12px; outline:none; }
+    .search input::placeholder{ color:#71809c; }
+    .btn { padding:10px 14px; border:1px solid #23334d; background:#132034; color:#fff; border-radius:12px; cursor:pointer; }
+    .btn:hover{ background:#182a47; }
+    .btn.primary{ background: linear-gradient(135deg, var(--brand), #6ea0ff); border-color:#2a4a88; color:#061128; font-weight:600; }
+    .btn.ghost{ background:#111826; }
+    .btn[disabled]{ opacity:.5; cursor:not-allowed; }
+
+    main { padding:22px; }
+    .grid { display:grid; grid-template-columns: 1.2fr .8fr; gap:22px; align-items:start; }
+
+    .card { background: linear-gradient(180deg, #151a24, #10151f); border:1px solid #1b2331; border-radius: var(--radius); box-shadow: var(--shadow); }
+    .card .head { display:flex; align-items:center; justify-content:space-between; padding:16px 16px 0 16px; }
+    .card .body { padding:16px; }
+
+    .chips { display:flex; flex-wrap:wrap; gap:8px; }
+    .chip { padding:8px 12px; background:var(--chip); color:var(--muted); border:1px solid #2a3447; border-radius:999px; cursor:pointer; font-size:.85rem; }
+    .chip.active{ color:#b9ccff; border-color:#3a4f78; background:#162033; }
+
+    .toolbar { display:flex; flex-wrap:wrap; gap:10px; margin-top:12px; align-items:center; }
+    .toolbar select, .toolbar input[type="time"] { padding:10px 12px; background:#0e1422; border:1px solid #1a2333; color:#fff; border-radius:10px; outline:none; }
+
+    table { width:100%; border-collapse: collapse; }
+    th, td { text-align:left; padding:12px 10px; border-bottom:1px solid #1a2333; }
+    th { font-size:.85rem; color:#9fb0d4; font-weight:600; letter-spacing:.3px; }
+    tr:hover td { background:#111828; }
+
+    .status { padding:6px 10px; border-radius:999px; font-size:.75rem; border:1px solid; display:inline-flex; align-items:center; gap:6px; }
+    .status.ok { background: rgba(34,197,94,.12); color:#86efac; border-color:#1d3a28; }
+    .status.warn { background: rgba(245,158,11,.12); color:#fcd34d; border-color:#3d2f16; }
+    .status.stop { background: rgba(239,68,68,.12); color:#fca5a5; border-color:#3b1f22; }
+
+    .map { height: 360px; border-radius:14px; border:1px solid #1b2331; overflow:hidden; position:relative; }
+    .map-tools { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; align-items:center; }
+    .dist { color:#9fb0d4; font-size:.9rem; margin-left:auto; }
+    .map-caption { position:absolute; left:10px; bottom:10px; background:rgba(0,0,0,.45); padding:6px 10px; border-radius:10px; font-size:.9rem; }
+
+    .kpi { display:grid; grid-template-columns: repeat(3,1fr); gap:12px; margin-top:12px; }
+    .kpi .item { background:#121a2a; border:1px solid #1c2741; border-radius:12px; padding:12px; }
+    .kpi .item .label { color:#7f8fb1; font-size:.8rem; }
+    .kpi .item .value { font-weight:700; font-size:1.2rem; margin-top:4px; }
+
+    .row-actions { display:flex; gap:8px; }
+    .pill-day { min-width:32px; text-align:center; }
+
+    /* Modal */
+    .modal-backdrop { position: fixed; inset:0; background: rgba(0,0,0,.5); display:none; align-items:center; justify-content:center; z-index:50; }
+    .modal { width: 680px; max-width: 92vw; background: #0f141f; border:1px solid #1d273a; border-radius: 16px; box-shadow: var(--shadow); overflow:hidden; }
+    .modal header { position:relative; background: #121a2a; border-bottom:1px solid #1d273a; }
+    .modal .body { padding:16px; display:grid; grid-template-columns: 1fr 1fr; gap:14px; }
+    .modal .footer { display:flex; justify-content:flex-end; gap:8px; padding:12px 16px; border-top:1px solid #1d273a; }
+    .form-field { display:flex; flex-direction:column; gap:6px; }
+    .form-field input, .form-field select, .form-field textarea { padding:10px 12px; background:#0e1422; border:1px solid #1a2333; color:#fff; border-radius:10px; outline:none; }
+    .helper { color:#8aa0d0; font-size:.78rem; }
+    .hidden{ display:none !important; }
+
+    @media (max-width: 1100px) { .grid { grid-template-columns: 1fr; } aside { position: static; height:auto; } }
+    @media (max-width: 640px) { header { flex-wrap:wrap; } .modal .body { grid-template-columns: 1fr; } .kpi { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+<div class="layout">
+  <aside>
+    <div class="logo">
+      <i>♻️</i>
+      <div>
+        Gestión Residuos<br>
+        <span class="tag">Municipalidad de Jutiapa</span>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;margin-top:12px">
+      <strong id="userName">Usuarios</strong>
+      <span class="pill" id="userRole">Rol</span>
+    </div>
+    <nav id="sideNav">
+      <a class="nav-item" href="dashboard.html">🏠 Inicio</a>
+      <a class="nav-item" href="rutas.html">🚚 Rutas</a>
+      <a class="nav-item" href="recursos.html">🧹 Recolecciones</a>
+      <a class="nav-item" href="clasificacion.html">♻️ Clasificación</a>
+      <a class="nav-item" href="notificaciones.html">🔔 Notificaciones</a>
+      <a class="nav-item" href="users.html">👥 Usuarios</a>
+      <a class="nav-item" href="incidencias.html">📊 Incidencias</a>
+      <a class="nav-item active" href="reportes.html">📈 Reportes</a>
+    </nav>
+    <div class="aside-foot">
+      <p>Versión 0.7 • Módulo Rutas</p>
+      <p>Estado: <span class="tag">Leaflet + Firestore</span></p>
+    </div>
+  </aside>
+
+  <div>
+    <header>
+      <div class="search">
+        <input id="q" type="text" placeholder="Buscar por ruta, zona o conductor…" oninput="applyFilters()" />
+        <div class="toolbar">
+          <select id="fZona" onchange="applyFilters()">
+            <option value="">Todas las zonas</option>
+            <option>Zona Norte</option>
+            <option>Zona Centro</option>
+            <option>Zona Sur</option>
+          </select>
+          <select id="fEstado" onchange="applyFilters()">
+            <option value="">Todos los estados</option>
+            <option value="ok">Activa</option>
+            <option value="warn">Demora</option>
+            <option value="stop">Detenida</option>
+          </select>
+          <!-- NUEVO: filtro por chofer -->
+          <select id="fDriver" title="Filtrar por chofer" onchange="applyFilters()">
+            <option value="">Todos los choferes</option>
+          </select>
+        </div>
+        <button class="btn" onclick="clearFilters()">Limpiar</button>
+      </div>
+      <!-- Flujo: trazar primero → luego guardar -->
+      <button id="btnSaveTop" class="btn primary" onclick="openModalForSave()" disabled>💾 Guardar datos</button>
+    </header>
+
+    <main>
+      <div class="grid">
+        <section class="card">
+          <div class="head">
+            <h3>Rutas programadas</h3>
+            <div class="chips" id="daysChips"></div>
+          </div>
+          <div class="body">
+            <div class="kpi">
+              <div class="item"><div class="label">Rutas totales</div><div class="value" id="kTotal">0</div></div>
+              <div class="item"><div class="label">Cobertura (barrios)</div><div class="value" id="kCob">0</div></div>
+              <div class="item"><div class="label">Conductores</div><div class="value" id="kDrv">0</div></div>
+            </div>
+
+            <div style="overflow:auto; margin-top:12px; border:1px solid #1a2333; border-radius:12px;">
+              <table id="tbl">
+                <thead>
+                  <tr>
+                    <th>Ruta</th>
+                    <th>Zona</th>
+                    <th>Días</th>
+                    <th>Inicio</th>
+                    <th>Conductor</th>
+                    <th>Vehículo</th>
+                    <th>Estado</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <aside class="card">
+          <div class="head"><h3>Mapa & Detalle</h3></div>
+          <div class="body">
+            <div class="map" id="map">
+              <div class="map-caption" id="mapCaption">Traza el recorrido con clics, luego presiona "Guardar datos".</div>
+            </div>
+            <div class="map-tools">
+              <button class="btn" onclick="toggleDrawing()" id="btnDraw">✏️ Trazar ruta</button>
+              <button class="btn" onclick="undoPoint()">↩️ Deshacer</button>
+              <button class="btn" onclick="clearPath()">🧹 Limpiar</button>
+              <button class="btn" id="btnSaveRoute" onclick="openModalForSave()" disabled>💾 Guardar datos</button>
+              <button class="btn" id="btnDeleteSelected" onclick="deleteSelected()" disabled>🗑️ Eliminar seleccionada</button>
+              <div class="dist">Distancia: <span id="distVal">0.00 km</span></div>
+            </div>
+            <div id="liveInfo" class="helper" style="margin-top:8px;"></div>
+            
+            <div style="margin-top:12px;">
+              <div class="form-field">
+                <label class="helper">Vista previa del recorrido</label>
+                <input type="text" id="pvInfo" placeholder="Selecciona una ruta para ver detalles…" readonly>
+              </div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- Modal Crear/Editar Ruta -->
+<div class="modal-backdrop" id="backdrop" onclick="backdropClose(event)">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+    <header>
+      <div style="display:flex; align-items:center; justify-content:space-between; width:100%;">
+        <h3 id="mTitle" style="margin:0;">Nueva ruta</h3>
+        <button class="btn ghost" onclick="closeModal()">✕</button>
+      </div>
+    </header>
+    <div class="body">
+      <div class="form-field">
+        <label>Nombre de la ruta</label>
+        <input id="mNombre" type="text" placeholder="Ej. R-101 Norte" required>
+      </div>
+      <div class="form-field">
+        <label>Zona</label>
+        <select id="mZona">
+          <option>Zona Norte</option>
+          <option>Zona Centro</option>
+          <option>Zona Sur</option>
+        </select>
+      </div>
+      <div class="form-field">
+        <label>Días de operación</label>
+        <div class="chips" id="mDays"></div>
+      </div>
+      <div class="form-field">
+        <label>Hora de inicio</label>
+        <input id="mHora" type="time" value="06:00">
+      </div>
+
+      <!-- Asignación de chofer -->
+      <div class="form-field">
+        <label>Chofer (por usuario)</label>
+        <select id="mDriver">
+          <option value="">— Sin asignar —</option>
+        </select>
+        <span class="helper">Se guardará el <b>driverUid</b>. Abajo se mantiene el campo de texto por compatibilidad.</span>
+      </div>
+
+      <!-- Conservamos el campo de texto existente (compatibilidad) -->
+      <div class="form-field">
+        <label>Conductor (texto)</label>
+        <input id="mConductor" type="text" placeholder="Nombre del conductor">
+      </div>
+
+      <div class="form-field">
+        <label>Vehículo</label>
+        <input id="mVehiculo" type="text" placeholder="Ej. Camión GTJ-2458">
+      </div>
+      <div class="form-field" style="grid-column:1 / -1;">
+        <label>Barrios / cobertura</label>
+        <textarea id="mBarrios" rows="3" placeholder="Ej. Las Brisas, El Rosario, La Reforma…"></textarea>
+      </div>
+      <div class="form-field">
+        <label>Estado</label>
+        <select id="mEstado">
+          <option value="ok">Activa</option>
+          <option value="warn">Demora</option>
+          <option value="stop">Detenida</option>
+        </select>
+      </div>
+      <div class="form-field">
+        <label>ID (interno)</label>
+        <input id="mId" type="text" placeholder="Auto (Firestore)" readonly>
+      </div>
+    </div>
+    <div class="footer">
+      <button class="btn" onclick="closeModal()">Cancelar</button>
+      <button class="btn primary" onclick="saveRoute()">Guardar ruta</button>
+    </div>
+  </div>
+</div>
+
+<!-- Leaflet JS + Turf.js -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@turf/turf@6/turf.min.js"></script>
+
+<!-- App (módulo) -->
+<script type="module">
+  import { db, auth, onAuthStateChanged, getUserDoc } from './firebase.js';
+  import {
+    collection, addDoc, updateDoc, deleteDoc, doc, onSnapshot, serverTimestamp,
+    query, orderBy, where, getDocs
+  } from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js';
+
+  const DAYS = [
+    {key:'L', label:'Lun'}, {key:'M', label:'Mar'}, {key:'X', label:'Mié'},
+    {key:'J', label:'Jue'}, {key:'V', label:'Vie'}, {key:'S', label:'Sáb'}, {key:'D', label:'Dom'}
+  ];
+
+  const state = {
+    routes: [],
+    filters: { q:'', zona:'', estado:'', days:new Set(), driver:'' },
+    editingId: null,
+    selectedId: null,
+    authed: false,
+
+    // NUEVO: choferes (uid→obj y listas)
+    driversMap: new Map(),  // uid -> {uid, displayName, email}
+    driversList: []         // [{uid, displayName, email}]
+  };
+
+  const $ = (id) => document.getElementById(id);
+
+  // ================== Leaflet (click-to-route) ==================
+  let lmap, drawing=false, polyLine=null, markers=[], currentPath=[];
+  let liveUnsubRoute = null;
+  let liveUnsubTrack = null;
+  let liveMarker = null;
+  let livePolyline = null;
+   
+  const driverIcon = L.icon({
+  iconUrl: 'https://maps.gstatic.com/mapfiles/ms2/micons/blue-dot.png',
+  iconSize: [24, 24],
+  iconAnchor: [12, 12]
+});
+// === 2.2: stopLive (pegar aquí) ===
+function stopLive() {
+  if (liveUnsubRoute) { liveUnsubRoute(); liveUnsubRoute = null; }
+  if (liveUnsubTrack) { liveUnsubTrack(); liveUnsubTrack = null; }
+  if (liveMarker) { lmap.removeLayer(liveMarker); liveMarker = null; }
+  if (livePolyline) { lmap.removeLayer(livePolyline); livePolyline = null; }
+  setLiveInfo('');
+}
+import {
+  // agrega estos si no estaban:
+  limit, orderBy as orderByFs
+} from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js';
+
+function listenLive(routeId) {
+  stopLive(); // por si había otra activa
+
+  const rutaRef = doc(db, 'rutas', routeId);
+
+  // 1) Cambios de estado / lastPos
+  liveUnsubRoute = onSnapshot(rutaRef, (snap) => {
+    const r = snap.data(); if (!r) return;
+
+    // Info de estado (iniciada/finalizada/pendiente)
+    const startedAt = r.startedAt?.toDate?.() || null;
+    const finishedAt = r.finishedAt?.toDate?.() || null;
+    const last = r.lastPos || null;
+
+    let stateLabel = 'Pendiente';
+    if (startedAt && !finishedAt) stateLabel = 'En curso';
+    if (finishedAt) stateLabel = 'Finalizada';
+
+    let info = `<b>Estado:</b> ${stateLabel}`;
+    if (startedAt) info += ` · <b>Inicio:</b> ${startedAt.toLocaleString()}`;
+    if (finishedAt) info += ` · <b>Fin:</b> ${finishedAt.toLocaleString()}`;
+
+    if (last && last.lat && last.lng) {
+      info += ` · <b>Última pos:</b> ${Number(last.lat).toFixed(5)}, ${Number(last.lng).toFixed(5)}`;
+      const pos = L.latLng(last.lat, last.lng);
+
+      if (!liveMarker) {
+        liveMarker = L.marker(pos, { icon: driverIcon }).addTo(lmap);
+      } else {
+        liveMarker.setLatLng(pos);
+      }
+    }
+
+    // Distancia de track (si ya la tenemos dibujada)
+    if (livePolyline) {
+      const latlngs = livePolyline.getLatLngs();
+      const livePath = latlngs.map(ll => ({ lat: ll.lat, lng: ll.lng }));
+      const km = distanceKmFromPath(livePath);
+      info += ` · <b>Recorrido:</b> ${km.toFixed(2)} km`;
+    }
+
+    setLiveInfo(info);
+  });
+
+  // 2) Puntos GPS en subcolección /track (en tiempo real)
+  const trackRef = collection(db, 'rutas', routeId, 'track');
+  const qTrack = query(trackRef, orderByFs('ts', 'asc'));
+  liveUnsubTrack = onSnapshot(qTrack, (snap) => {
+    const pts = [];
+    snap.forEach(d => {
+      const v = d.data();
+      if (v?.lat != null && v?.lng != null) {
+        pts.push([v.lat, v.lng]);
+      }
+    });
+
+    if (pts.length === 0) {
+      if (livePolyline) { lmap.removeLayer(livePolyline); livePolyline = null; }
+      setLiveInfo(''); // se actualizará desde liveUnsubRoute igualmente
+      return;
+    }
+
+    // actualizar polyline en vivo
+    if (!livePolyline) {
+      livePolyline = L.polyline(pts, { color:'#22c55e', weight:5, opacity:0.9 }).addTo(lmap);
+    } else {
+      livePolyline.setLatLngs(pts);
+    }
+
+    // Ajustar bounds (opcional, una sola vez o cuando inicie)
+    const latlngs = pts.map(([la,ln]) => L.latLng(la,ln));
+    const bounds = L.latLngBounds(latlngs);
+    lmap.fitBounds(bounds.pad(0.12));
+
+    // Actualizar info de distancia
+    const livePathObj = pts.map(([la,ln]) => ({ lat: la, lng: ln }));
+    const km = distanceKmFromPath(livePathObj);
+    const current = $('liveInfo')?.innerHTML || '';
+    const cleaned = current.replace(/· <b>Recorrido:<\/b> .*?km/g, '').trim();
+    setLiveInfo(`${cleaned}${cleaned ? ' · ' : ''}<b>Recorrido:</b> ${km.toFixed(2)} km`);
+  });
+}
+
+// Distancia (km) usando Turf desde un array Z
+function distanceKmFromPath(arr) {
+  if (!Array.isArray(arr) || arr.length < 2) return 0;
+  const line = turf.lineString(arr.map(p => [p.lng, p.lat]));
+  return turf.length(line, { units: 'kilometers' });
+}
+
+function setLiveInfo(html) {
+  const el = $('liveInfo');
+  if (el) el.innerHTML = html || '';
+}
+  function initLeaflet(){
+    const mapEl = $('map'); if(!mapEl) return;
+    lmap = L.map(mapEl).setView([14.2800, -89.8750], 14);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(lmap);
+    polyLine = L.polyline([], { color:'#4f8cff', weight:4, opacity:0.95 }).addTo(lmap);
+    lmap.on('click', (e)=>{ if(!drawing) return; addPoint(e.latlng); });
+  }
+
+  function addPoint(latlng){
+    currentPath.push({ lat: latlng.lat, lng: latlng.lng });
+    polyLine.addLatLng(latlng);
+    const m = L.marker(latlng, { draggable:true }).addTo(lmap);
+    markers.push(m);
+    m.on('dragend', ()=>{
+      const i = markers.indexOf(m);
+      const p = m.getLatLng();
+      currentPath[i] = { lat: p.lat, lng: p.lng };
+      const pts = polyLine.getLatLngs();
+      pts[i] = p; polyLine.setLatLngs(pts);
+      updateDistance();
+    });
+    updateDistance();
+    updateUIState();
+  }
+
+  function undoPoint(){
+    if(!markers.length) return;
+    const m = markers.pop(); lmap.removeLayer(m);
+    const pts = polyLine.getLatLngs(); pts.pop(); polyLine.setLatLngs(pts);
+    currentPath.pop();
+    updateDistance();
+    updateUIState();
+  }
+
+  function clearPath(){
+    markers.forEach(m=> lmap.removeLayer(m));
+    markers = [];
+    currentPath = [];
+    polyLine.setLatLngs([]);
+    updateDistance();
+    updateUIState();
+  }
+
+  function toggleDrawing(){
+    drawing = !drawing;
+    const b = $('btnDraw'); if(b) b.textContent = drawing ? '✅ Trazando… (clic en el mapa)' : '✏️ Trazar ruta';
+  }
+
+  function updateDistance(){
+    const el = $('distVal');
+    if(!el) return;
+    if(currentPath.length < 2){ el.textContent = '0.00 km'; return; }
+    const line = turf.lineString(currentPath.map(p => [p.lng, p.lat]));
+    const km = turf.length(line, { units:'kilometers' }).toFixed(2);
+    el.textContent = `${km} km`;
+  }
+
+  function drawRouteOnMap(path){
+    if(!lmap || !Array.isArray(path) || !path.length) return;
+    clearPath();
+    const latlngs = path.map(p => L.latLng(p.lat, p.lng));
+    latlngs.forEach(ll => addPoint(ll));
+    const bounds = L.latLngBounds(latlngs);
+    lmap.fitBounds(bounds.pad(0.1));
+  }
+
+  // ================== Días / Filtros / KPIs ==================
+  function renderDaysChips(){
+    const wrap = $('daysChips'); if(!wrap) return; wrap.innerHTML='';
+    DAYS.forEach(d => {
+      const el = document.createElement('button');
+      el.className = 'chip pill-day'; el.textContent = d.key; el.title = d.label;
+      el.onclick = () => { toggleFilterDay(d.key); };
+      wrap.appendChild(el);
+    });
+  }
+
+  function updateChipsActive(){
+    const wrap = $('daysChips'); if(!wrap) return;
+    [...wrap.children].forEach(ch => {
+      const key = ch.textContent.trim();
+      ch.classList.toggle('active', state.filters.days.has(key));
+    });
+  }
+
+  function applyFilters(){
+    state.filters.q = $('q').value.trim().toLowerCase();
+    state.filters.zona = $('fZona').value;
+    state.filters.estado = $('fEstado').value;
+    state.filters.driver = $('fDriver').value;
+    drawTable();
+  }
+
+  function toggleFilterDay(k){
+    if(state.filters.days.has(k)) state.filters.days.delete(k); else state.filters.days.add(k);
+    updateChipsActive(); drawTable();
+  }
+
+  function clearFilters(){
+    state.filters = { q:'', zona:'', estado:'', days:new Set(), driver:'' };
+    $('q').value = ''; $('fZona').value = ''; $('fEstado').value = ''; $('fDriver').value = '';
+    updateChipsActive(); drawTable();
+  }
+
+  function resolveDriverName(driverUid, fallbackText){
+    if(driverUid && state.driversMap.has(driverUid)){
+      const d = state.driversMap.get(driverUid);
+      return d.displayName || d.email || fallbackText || '';
+    }
+    return fallbackText || '';
+  }
+
+  function drawTable(){
+    const tb = document.querySelector('#tbl tbody'); if(!tb) return; tb.innerHTML = '';
+
+    const rows = state.routes.filter(r => {
+      const q = state.filters.q;
+      const matchesQ = !q || [r.nombre, r.zona, r.conductor, r.vehiculo, r.barrios||'']
+        .join(' ')
+        .toLowerCase()
+        .includes(q);
+
+      const matchesZona = !state.filters.zona || r.zona === state.filters.zona;
+      const matchesEstado = !state.filters.estado || r.estado === state.filters.estado;
+      const matchesDays = state.filters.days.size === 0 || [...state.filters.days].every(k => (r.days||[]).includes(k));
+      const matchesDriver = !state.filters.driver || r.driverUid === state.filters.driver;
+
+      return matchesQ && matchesZona && matchesEstado && matchesDays && matchesDriver;
+    });
+
+    $('kTotal').textContent = state.routes.length;
+    const barriosCount = new Set(state.routes.flatMap(r => (r.barrios||'').split(',').map(s=>s.trim()).filter(Boolean))).size;
+    $('kCob').textContent = barriosCount;
+    $('kDrv').textContent = new Set(state.routes.map(r => r.driverUid || r.conductor).filter(Boolean)).size;
+
+    rows.forEach(r => {
+      const driverLabel = resolveDriverName(r.driverUid, r.conductor || '');
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${r.nombre||''}</td>
+        <td>${r.zona||''}</td>
+        <td>${(r.days||[]).map(k=>`<span class="chip pill-day">${k}</span>`).join(' ')}</td>
+        <td>${r.hora||''}</td>
+        <td>${driverLabel}</td>
+        <td>${r.vehiculo||''}</td>
+        <td>${renderStatus(r.estado)}</td>
+        <td>
+          <div class="row-actions">
+            <button class="btn" title="Ver" onclick='preview("${r.id}")'>👁️</button>
+            <button class="btn" title="Editar" onclick='editRoute("${r.id}")'>✏️</button>
+            <button class="btn" title="Eliminar" onclick='removeRoute("${r.id}")'>🗑️</button>
+          </div>
+        </td>`;
+      tr.onclick = (ev)=>{ if(ev.target.tagName !== 'BUTTON') preview(r.id); };
+      tb.appendChild(tr);
+    });
+  }
+
+  function renderStatus(s){
+    const map = { ok:['ok','Activa'], warn:['warn','Demora'], stop:['stop','Detenida'] };
+    const [cls, label] = map[s] || ['ok','Activa'];
+    return `<span class="status ${cls}"><span style="font-size:10px;">●</span>${label}</span>`;
+  }
+
+  // ================== Modal ==================
+  function renderModalDays(sel = []){
+    const wrap = $('mDays'); wrap.innerHTML = '';
+    DAYS.forEach(d => {
+      const el = document.createElement('button');
+      el.className = 'chip'; el.textContent = d.label; el.dataset.day = d.key;
+      if(sel.includes(d.key)) el.classList.add('active');
+      el.onclick = () => el.classList.toggle('active');
+      wrap.appendChild(el);
+    });
+  }
+
+  function collectModalDays(){
+    return [...document.querySelectorAll('#mDays .chip.active')].map(b => b.dataset.day);
+  }
+
+  function openModal(editing=false){
+    $('backdrop').style.display = 'flex';
+    $('mTitle').textContent = editing ? 'Editar ruta' : 'Nueva ruta';
+    renderModalDays(editing && state.editingId ? (state.routes.find(r=>r.id===state.editingId)?.days||[]) : []);
+    if(!editing){ clearModal(); }
+    populateDriversSelect(); // llenar combo de choferes siempre
+  }
+
+  function closeModal(){ $('backdrop').style.display = 'none'; clearModal(); state.editingId = null; }
+  function backdropClose(ev){ if(ev.target.id === 'backdrop') closeModal(); }
+
+  function clearModal(){
+    ['mNombre','mHora','mConductor','mVehiculo','mBarrios','mId'].forEach(id => $(id).value = '');
+    $('mZona').value = 'Zona Norte';
+    $('mEstado').value = 'ok';
+    $('mDriver').value = '';
+    [...document.querySelectorAll('#mDays .chip')].forEach(c=>c.classList.remove('active'));
+  }
+
+  function populateDriversSelect(){
+    const selFilter = $('fDriver');
+    const selModal = $('mDriver');
+    if(selFilter && selFilter.options.length <= 1){
+      state.driversList.forEach(d=>{
+        const o = document.createElement('option');
+        o.value = d.uid; o.textContent = d.displayName || d.email || d.uid;
+        selFilter.appendChild(o);
+      });
+    }
+    if(selModal){
+      const current = selModal.value;
+      selModal.innerHTML = '<option value="">— Sin asignar —</option>';
+      state.driversList.forEach(d=>{
+        const o = document.createElement('option');
+        o.value = d.uid; o.textContent = d.displayName || d.email || d.uid;
+        selModal.appendChild(o);
+      });
+      if(current) selModal.value = current;
+    }
+  }
+
+  // ================== CRUD Rutas ==================
+  async function saveRoute(){
+    const nombre = $('mNombre').value.trim();
+    const zona = $('mZona').value;
+    const days = collectModalDays();
+    const hora = $('mHora').value || '06:00';
+    const vehiculo = $('mVehiculo').value.trim();
+    const barrios = $('mBarrios').value.trim();
+    const estado = $('mEstado').value;
+
+    // NUEVO: driverUid y compatibilidad con texto conductor
+    const driverUid = $('mDriver').value || '';
+    const conductorTexto = $('mConductor').value.trim() ||
+      (driverUid && state.driversMap.get(driverUid)?.displayName) || '';
+
+    if(!nombre) return alert('Ingresa un nombre de ruta.');
+    if(days.length === 0) return alert('Selecciona al menos un día de operación.');
+    if(!auth.currentUser){ return alert('Debes iniciar sesión para guardar.'); }
+
+    const isEditing = !!state.editingId;
+    if(!isEditing && currentPath.length < 2){
+      const ok = confirm('La ruta tiene menos de 2 puntos. ¿Guardar de todos modos?');
+      if(!ok) return;
+    }
+
+    const payload = {
+      nombre, zona, days, hora, vehiculo, barrios, estado,
+      path: currentPath,
+      driverUid: driverUid || null,
+      conductor: conductorTexto || '',
+      updatedAt: serverTimestamp()
+    };
+
+    try{
+      if(isEditing){
+        await updateDoc(doc(db, 'rutas', state.editingId), payload);
+      } else {
+        payload.createdAt = serverTimestamp();
+        const ref = await addDoc(collection(db, 'rutas'), payload);
+        $('mId').value = ref.id;
+        state.selectedId = ref.id;
+      }
+      closeModal();
+      updateUIState();
+    }catch(e){ console.error(e); alert('No se pudo guardar. Revisa la consola.'); }
+  }
+
+  async function editRoute(id){
+    const r = state.routes.find(x => x.id === id); if(!r) return;
+    state.editingId = id; state.selectedId = id;
+    openModal(true);
+    $('mNombre').value = r.nombre || '';
+    $('mZona').value = r.zona || 'Zona Norte';
+    $('mHora').value = r.hora || '06:00';
+    $('mVehiculo').value = r.vehiculo || '';
+    $('mBarrios').value = r.barrios || '';
+    $('mEstado').value = r.estado || 'ok';
+    $('mId').value = r.id || '';
+
+    // Chofer: fijamos select y sincronizamos el texto de compatibilidad
+    $('mDriver').value = r.driverUid || '';
+    $('mConductor').value = r.conductor || resolveDriverName(r.driverUid, '');
+
+    renderModalDays(r.days || []);
+    clearPath();
+    if(r.path && r.path.length){ drawRouteOnMap(r.path); }
+    updateUIState();
+  }
+
+  async function removeRoute(id){
+    if(!confirm('¿Eliminar esta ruta?')) return;
+    try{
+      await deleteDoc(doc(db, 'rutas', id));
+      if(state.selectedId === id) {
+        state.selectedId = null; clearPath(); $('pvInfo').value=''; $('mapCaption').textContent='Traza el recorrido con clics, luego presiona "Guardar datos".';
+      }
+      updateUIState();
+    }catch(e){ console.error(e); alert('No se pudo eliminar.'); }
+  }
+
+  function preview(id){
+    const r = state.routes.find(x => x.id === id); if(!r) return;
+    state.selectedId = id; state.editingId = null;
+    const driverLabel = resolveDriverName(r.driverUid, r.conductor || '');
+    $('pvInfo').value = `${r.nombre||''} · ${r.zona||''} · ${(r.days||[]).join(',')} · ${r.hora||''} · ${driverLabel}`;
+    $('mapCaption').textContent = `${r.nombre||''} — ${r.barrios || 'sin barrios definidos'}`;
+    if(r.path && r.path.length){ drawRouteOnMap(r.path); }
+    updateUIState();
+    listenLive(id); // 🔴 activa el seguimiento en vivo de esa ruta
+
+  }
+
+  // ================== Acciones de UI extra ==================
+  function openModalForSave(){
+    if(!auth.currentUser){ alert('Debes iniciar sesión para guardar.'); return; }
+    if(currentPath.length < 2){
+      const ok = confirm('Aún no has trazado la ruta completa (menos de 2 puntos). ¿Abrir el formulario igualmente?');
+      if(!ok) return;
+    }
+    state.editingId = null;
+    openModal(false);
+  }
+
+  async function deleteSelected(){
+    if(!state.selectedId){ alert('Primero selecciona una ruta (clic en "👁️" o en la fila).'); return; }
+    if(!confirm('¿Eliminar la ruta seleccionada?')) return;
+    try{
+      await deleteDoc(doc(db, 'rutas', state.selectedId));
+      state.selectedId = null; clearPath(); $('pvInfo').value=''; $('mapCaption').textContent='Traza el recorrido con clics, luego presiona "Guardar datos".';
+      stopLive();     
+      updateUIState();
+    }catch(e){ console.error(e); alert('No se pudo eliminar.'); }
+  }
+
+  function updateUIState(){
+    const canSave = state.authed && currentPath.length > 0;
+    const btnTop = $('btnSaveTop'); if(btnTop) btnTop.disabled = !canSave;
+    const btnMap = $('btnSaveRoute'); if(btnMap) btnMap.disabled = !canSave;
+    const btnDel = $('btnDeleteSelected'); if(btnDel) btnDel.disabled = !state.selectedId;
+  }
+
+  // ================== Drivers (choferes) ==================
+  async function loadDrivers(){
+    // Trae conductores/operadores activos para asignación
+    const roles = ['conductor','operador'];
+    for (const role of roles){
+      const qRef = query(collection(db, 'users'), where('role','==', role));
+      const snap = await getDocs(qRef);
+      snap.forEach(d=>{
+        const uid = d.id;
+        const u = d.data();
+        if(u?.active === false || u?.status === 'inactivo') return; // solo activos
+        const displayName = u.displayName || u.email || uid;
+        state.driversMap.set(uid, { uid, displayName, email: u.email || '' });
+      });
+    }
+    state.driversList = Array.from(state.driversMap.values()).sort((a,b)=> (a.displayName||'').localeCompare(b.displayName||''));
+    populateDriversSelect();
+  }
+
+  // ================== Exponer funciones (onclick inline) ==================
+  window.applyFilters = applyFilters;
+  window.toggleFilterDay = toggleFilterDay;
+  window.toggleDrawing = toggleDrawing;
+  window.undoPoint = undoPoint;
+  window.clearPath = clearPath;
+  window.openModal = openModal;
+  window.closeModal = closeModal;
+  window.backdropClose = backdropClose;
+  window.saveRoute = saveRoute;
+  window.editRoute = editRoute;
+  window.removeRoute = removeRoute;
+  window.preview = preview;
+  window.clearFilters = clearFilters;
+  window.openModalForSave = openModalForSave;
+  window.deleteSelected = deleteSelected;
+
+  // ================== Firestore listeners ==================
+  onAuthStateChanged(auth, async (user) => {
+    state.authed = !!user; updateUIState();
+    if (!user) return;
+
+    // Carga perfil para el encabezado
+    const udoc = await getUserDoc(user.uid);
+    $('userName').textContent = udoc?.displayName || user.email || 'Usuario';
+    $('userRole').textContent = udoc?.role || '—';
+
+    // Cargar choferes una sola vez
+    if(state.driversList.length === 0) await loadDrivers();
+
+    // Escuchar rutas
+    const qRef = query(collection(db, 'rutas'), orderBy('createdAt', 'desc'));
+    onSnapshot(qRef, (snap) => {
+      state.routes = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      drawTable();
+      updateUIState();
+    });
+  });
+
+  // ================== Init ==================
+  (function init(){
+    initLeaflet();
+    renderDaysChips();
+    drawTable();
+    updateUIState();
+  })();
+</script>
+</body>
+</html>

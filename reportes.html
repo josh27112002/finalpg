@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Módulo: Reportes y Estadísticas | Gestión de Residuos Jutiapa</title>
+  <link rel="icon" href="data:,">
+
+  <!-- Fuente -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg: #0f1115; --panel: #161a22; --muted: #8b94a7; --txt: #e6ecff;
+      --brand: #4f8cff; --brand-2: #22c55e; --warn: #f59e0b; --danger: #ef4444;
+      --line: #222735; --chip: #1e2430; --radius: 16px; --shadow: 0 10px 30px rgba(0,0,0,.35);
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0; font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, 'Helvetica Neue', Arial;
+      background: radial-gradient(1200px 800px at 10% -10%, rgba(79,140,255,.06), transparent),
+                  radial-gradient(1000px 600px at 110% 0%, rgba(34,197,94,.05), transparent), var(--bg);
+      color: var(--txt);
+    }
+
+    .layout { display: grid; grid-template-columns: 260px 1fr; min-height: 100vh; }
+
+    /* Sidebar */
+    aside {
+      background: linear-gradient(180deg, #121622, #0f121b 50%, #0f1115);
+      border-right: 1px solid #1b2331;
+      padding: 20px 16px; position: sticky; top: 0; height: 100vh; overflow: auto;
+    }
+    .logo { display:flex; align-items:center; gap:10px; font-weight:700; letter-spacing:.3px; }
+    .logo i { width:32px; height:32px; display:inline-grid; place-items:center; border-radius:10px; background:linear-gradient(135deg, var(--brand), #7aa7ff); box-shadow: var(--shadow); }
+    .tag { display:inline-block; padding:4px 8px; border-radius:999px; background:#122035; color:#9fc1ff; border:1px solid #23334d; font-size:.75rem; }
+    .pill { display:inline-block; padding:4px 8px; border-radius:999px; background:#122035; color:#b9ccff; border:1px solid #23334d; font-size:.75rem; }
+
+    nav { margin-top: 26px; display:flex; flex-direction:column; gap:8px; }
+    .nav-item { display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:12px; color:var(--muted); text-decoration:none; border:1px solid transparent; }
+    .nav-item:hover { background: #121623; color: var(--txt); border-color: #1a2333; }
+    .nav-item.active { background: #172033; color: var(--txt); border-color: #20304a; }
+
+    .aside-foot { margin-top:auto; font-size:.85rem; color: var(--muted); opacity:.9; }
+
+    header { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:16px 22px; border-bottom:1px solid var(--line); position:sticky; top:0; background:rgba(15,17,21,.75); backdrop-filter: blur(6px); z-index:5; }
+    .search { flex:1; display:flex; gap:10px; flex-wrap:wrap; }
+    .search input, .toolbar select, .toolbar input[type="date"] {
+      padding:12px 14px; background:#0e1422; border:1px solid #1a2333; color:#fff; border-radius:12px; outline:none;
+    }
+    .search input::placeholder{ color:#71809c; }
+    .btn { padding:10px 14px; border:1px solid #23334d; background:#132034; color:#fff; border-radius:12px; cursor:pointer; }
+    .btn:hover{ background:#182a47; }
+    .btn.primary{ background: linear-gradient(135deg, var(--brand), #6ea0ff); border-color:#2a4a88; color:#061128; font-weight:600; }
+    .btn.ghost{ background:#111826; }
+    .btn[disabled]{ opacity:.5; cursor:not-allowed; }
+
+    main { padding:22px; display: grid; gap: 22px; }
+    .card { background: linear-gradient(180deg, #151a24, #10151f); border:1px solid #1b2331; border-radius: var(--radius); box-shadow: var(--shadow); }
+    .card .head { display:flex; align-items:center; justify-content:space-between; padding:16px 16px 0 16px; }
+    .card .body { padding:16px; }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 12px; }
+    .kpi-item { background: #121a2a; border: 1px solid #1c2741; border-radius: 12px; padding: 14px; }
+    .kpi-item .label { color: #7f8fb1; font-size: .8rem; font-weight: 500; }
+    .kpi-item .value { font-weight: 700; font-size: 1.4rem; margin-top: 8px; color: #86efac; }
+    .kpi-item .hint { color: #959fbe; font-size: .75rem; margin-top: 6px; }
+
+    .grid-charts { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; margin-top: 22px; }
+    .chart-card { background: linear-gradient(180deg, #151a24, #10151f); border:1px solid #1b2331; border-radius: var(--radius); padding: 16px; }
+    .chart-card h3 { margin: 0 0 12px 0; font-size: 1rem; color: var(--txt); }
+    .chart { height: 300px; position: relative; }
+    .chart canvas { max-height: 100%; }
+
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+    th, td { text-align: left; padding: 12px 10px; border-bottom: 1px solid #1a2333; font-size: .9rem; }
+    th { font-size: .8rem; color: #9fb0d4; font-weight: 600; letter-spacing: .3px; }
+    tr:hover td { background: #111828; }
+
+    .status-badge { padding: 6px 10px; border-radius: 999px; font-size: .75rem; border: 1px solid; display: inline-flex; align-items: center; gap: 6px; }
+    .status-badge.bueno { background: rgba(34,197,94,.12); color: #86efac; border-color: #1d3a28; }
+    .status-badge.regular { background: rgba(245,158,11,.12); color: #fcd34d; border-color: #3d2f16; }
+    .status-badge.malo { background: rgba(239,68,68,.12); color: #fca5a5; border-color: #3b1f22; }
+
+    .muted { color: var(--muted); }
+    .helper { color: #8aa0d0; font-size: .78rem; margin-top: 4px; }
+
+    .tabs { display: flex; gap: 8px; margin: 12px 0; }
+    .tabs .btn { background: #13203b; color: #cbd5e1; }
+    .tabs .btn.active { background: var(--brand); color: #061128; }
+
+    .export-buttons { display: flex; gap: 8px; margin-top: 12px; }
+
+    @media (max-width: 1400px) { 
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .grid-charts { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 1100px) {
+      aside { position: static; height: auto; }
+    }
+    @media (max-width: 640px) {
+      header { flex-wrap: wrap; }
+      .kpi-grid { grid-template-columns: 1fr; }
+      .search { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+<div class="layout">
+  <aside>
+    <div class="logo">
+      <i>♻️</i>
+      <div>
+        Gestión Residuos<br>
+        <span class="tag">Municipalidad de Jutiapa</span>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;margin-top:12px">
+      <strong id="userName">Usuarios</strong>
+      <span class="pill" id="userRole">Rol</span>
+    </div>
+    <nav id="sideNav">
+      <a class="nav-item" href="dashboard.html">🏠 Inicio</a>
+      <a class="nav-item" href="rutas.html">🚚 Rutas</a>
+      <a class="nav-item" href="recursos.html">🧹 Recolecciones</a>
+      <a class="nav-item" href="clasificacion.html">♻️ Clasificación</a>
+      <a class="nav-item" href="notificaciones.html">🔔 Notificaciones</a>
+      <a class="nav-item" href="users.html">👥 Usuarios</a>
+      <a class="nav-item" href="incidencias.html">📊 Incidencias</a>
+      <a class="nav-item active" href="reportes.html">📈 Reportes</a>
+    </nav>
+    <div class="aside-foot">
+      <p>Versión 0.7 • Módulo Reportes</p>
+      <p>Estado: <span class="tag">Analytics + Firestore</span></p>
+    </div>
+  </aside>
+
+  <div>
+    <header>
+      <div class="search">
+        <input id="fDesde" type="date" placeholder="Desde" />
+        <input id="fHasta" type="date" placeholder="Hasta" />
+        <select id="fChofer" style="padding:12px 14px;background:#0e1422;border:1px solid #1a2333;color:#fff;border-radius:12px">
+          <option value="">Todos los choferes</option>
+        </select>
+        <select id="fRuta" style="padding:12px 14px;background:#0e1422;border:1px solid #1a2333;color:#fff;border-radius:12px">
+          <option value="">Todas las rutas</option>
+        </select>
+        <button class="btn" id="btnFiltrar">Filtrar</button>
+        <button class="btn ghost" id="btnLimpiar">Limpiar</button>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="btn" id="btnExportPDF">📄 PDF</button>
+        <button class="btn primary" id="btnExportCSV">📊 CSV</button>
+      </div>
+    </header>
+
+    <main>
+      <!-- INDICADORES CLAVE -->
+      <section class="card">
+        <div class="head">
+          <h3>Indicadores Clave de Desempeño</h3>
+        </div>
+        <div class="body">
+          <div class="kpi-grid">
+            <div class="kpi-item">
+              <div class="label">Cumplimiento de recorridos</div>
+              <div class="value" id="kCumpli">0%</div>
+              <div class="hint">Rutas completadas / Total rutas</div>
+            </div>
+            <div class="kpi-item">
+              <div class="label">Incidencias reportadas</div>
+              <div class="value" id="kIncidencias">0</div>
+              <div class="hint">En el periodo seleccionado</div>
+            </div>
+            <div class="kpi-item">
+              <div class="label">Choferes activos</div>
+              <div class="value" id="kChoferes">0</div>
+              <div class="hint">Con actividad registrada</div>
+            </div>
+            <div class="kpi-item">
+              <div class="label">Eficiencia promedio</div>
+              <div class="value" id="kEficiencia">0%</div>
+              <div class="hint">Promedio de desempeño</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- GRÁFICAS -->
+      <div class="grid-charts">
+        <!-- Cumplimiento por chofer -->
+        <div class="chart-card">
+          <h3>Cumplimiento por Chofer</h3>
+          <div class="chart">
+            <canvas id="chartCumpli"></canvas>
+          </div>
+          <div id="chartCumpliEmpty" class="muted" style="display:none;text-align:center;padding:40px">
+            Sin datos disponibles
+          </div>
+        </div>
+
+        <!-- Incidencias por chofer -->
+        <div class="chart-card">
+          <h3>Incidencias por Chofer</h3>
+          <div class="chart">
+            <canvas id="chartIncidencias"></canvas>
+          </div>
+          <div id="chartIncidenciasEmpty" class="muted" style="display:none;text-align:center;padding:40px">
+            Sin datos disponibles
+          </div>
+        </div>
+
+        <!-- Recorridos en el tiempo -->
+        <div class="chart-card">
+          <h3>Evolución de Recorridos (diarios)</h3>
+          <div class="chart">
+            <canvas id="chartEvolucion"></canvas>
+          </div>
+          <div id="chartEvolucionEmpty" class="muted" style="display:none;text-align:center;padding:40px">
+            Sin datos disponibles
+          </div>
+        </div>
+
+        <!-- Clasificación de residuos -->
+        <div class="chart-card">
+          <h3>Clasificación de Residuos (m³)</h3>
+          <div class="chart">
+            <canvas id="chartClasificacion"></canvas>
+          </div>
+          <div id="chartClasificacionEmpty" class="muted" style="display:none;text-align:center;padding:40px">
+            Sin datos disponibles
+          </div>
+        </div>
+      </div>
+
+      <!-- TABLA DE DESEMPEÑO POR CHOFER -->
+      <section class="card">
+        <div class="head">
+          <h3>Desempeño Individual de Choferes</h3>
+        </div>
+        <div class="body">
+          <div style="overflow:auto; border:1px solid #1a2333; border-radius:12px;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Chofer</th>
+                  <th>Rutas</th>
+                  <th>Cumplidas</th>
+                  <th>Pendientes</th>
+                  <th>% Cumplimiento</th>
+                  <th>Incidencias</th>
+                  <th>Residuos (m³)</th>
+                  <th>Desempeño</th>
+                </tr>
+              </thead>
+              <tbody id="tbDesempe">
+                <tr><td colspan="8" class="muted">Cargando datos…</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TABLA DE RUTAS COMPLETADAS -->
+      <section class="card">
+        <div class="head">
+          <h3>Resumen de Rutas en el Período</h3>
+        </div>
+        <div class="body">
+          <div style="overflow:auto; border:1px solid #1a2333; border-radius:12px;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Fecha</th>
+                  <th>Ruta</th>
+                  <th>Chofer</th>
+                  <th>Estado</th>
+                  <th>Residuos (m³)</th>
+                  <th>Observaciones</th>
+                </tr>
+              </thead>
+              <tbody id="tbRutas">
+                <tr><td colspan="6" class="muted">Cargando datos…</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<!-- App -->
+<script type="module">
+  import { db, auth, onAuthStateChanged, getUserDoc } from './firebase.js';
+  import {
+    collection, query, where, orderBy, getDocs, Timestamp, onSnapshot
+  } from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js';
+
+  const $ = (id) => document.getElementById(id);
+
+  const state = {
+    rutas: [],
+    clasificaciones: [],
+    incidents: [],
+    users: [],
+    choferes: new Map(),
+    filters: {
+      desde: null,
+      hasta: null,
+      chofer: '',
+      ruta: ''
+    },
+    charts: {}
+  };
+
+  // ===== Utilidades =====
+  const toISODate = (d) => {
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  };
+
+  function parseDateInput(value) {
+    if (!value) return null;
+    const [y, m, d] = value.split('-').map(Number);
+    if (!y || !m || !d) return null;
+    return new Date(y, m - 1, d, 0, 0, 0);
+  }
+
+  function startOfDay(d) {
+    const x = new Date(d);
+    x.setHours(0, 0, 0, 0);
+    return x;
+  }
+
+  function endOfDay(d) {
+    const x = new Date(d);
+    x.setHours(23, 59, 59, 999);
+    return x;
+  }
+
+  function formatTs(ts) {
+    try {
+      const d = ts?.toDate?.() || (ts instanceof Date ? ts : null);
+      return d ? d.toLocaleString('es-ES') : '—';
+    } catch { return '—'; }
+  }
+
+  function resolveDriverName(uid) {
+    if (uid && state.choferes.has(uid)) {
+      const u = state.choferes.get(uid);
+      return u.displayName || u.email || uid;
+    }
+    return '—';
+  }
+
+  // ===== Cargar datos iniciales =====
+  async function loadChoferes() {
+    const qRef = query(collection(db, 'users'), where('role', 'in', ['conductor', 'operador']));
+    const snap = await getDocs(qRef);
+    snap.forEach(d => {
+      const u = d.data();
+      if (u?.active !== false && u?.status !== 'inactivo') {
+        state.choferes.set(d.id, { uid: d.id, displayName: u.displayName || u.email || d.id, email: u.email || '' });
+      }
+    });
+
+    const sel = $('fChofer');
+    const arr = Array.from(state.choferes.values()).sort((a, b) => (a.displayName || '').localeCompare(b.displayName || ''));
+    arr.forEach(c => {
+      const o = document.createElement('option');
+      o.value = c.uid;
+      o.textContent = c.displayName;
+      sel.appendChild(o);
+    });
+  }
+
+  async function loadRutas() {
+    const qRef = query(collection(db, 'rutas'), orderBy('nombre', 'asc'));
+    const snap = await getDocs(qRef);
+    state.rutas = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+
+    const sel = $('fRuta');
+    state.rutas.forEach(r => {
+      const o = document.createElement('option');
+      o.value = r.id;
+      o.textContent = r.nombre || r.id;
+      sel.appendChild(o);
+    });
+  }
+
+  // ===== Filtros =====
+  function applyFilters() {
+    state.filters.desde = parseDateInput($('fDesde').value);
+    state.filters.hasta = parseDateInput($('fHasta').value);
+    state.filters.chofer = $('fChofer').value;
+    state.filters.ruta = $('fRuta').value;
+
+    if (!state.filters.desde) {
+      const hoy = new Date();
+      hoy.setDate(hoy.getDate() - 30);
+      state.filters.desde = hoy;
+      $('fDesde').value = toISODate(hoy);
+    }
+    if (!state.filters.hasta) {
+      const hoy = new Date();
+      state.filters.hasta = hoy;
+      $('fHasta').value = toISODate(hoy);
+    }
+
+    renderReportes();
+  }
+
+  function clearFilters() {
+    $('fDesde').value = '';
+    $('fHasta').value = '';
+    $('fChofer').value = '';
+    $('fRuta').value = '';
+    state.filters = { desde: null, hasta: null, chofer: '', ruta: '' };
+    applyFilters();
+  }
+
+  // ===== Datos filtrados =====
+  function getFilteredRutas() {
+    if (!state.rutas.length) return [];
+    const desde = state.filters.desde ? startOfDay(state.filters.desde).getTime() : 0;
+    const hasta = state.filters.hasta ? endOfDay(state.filters.hasta).getTime() : Date.now();
+
+    return state.rutas.filter(r => {
+      const updated = r.updatedAt?.toDate?.() || new Date(0);
+      const ts = updated.getTime();
+      if (ts < desde || ts > hasta) return false;
+      if (state.filters.ruta && r.id !== state.filters.ruta) return false;
+      if (state.filters.chofer && r.driverUid !== state.filters.chofer) return false;
+      return true;
+    });
+  }
+
+  function getFilteredClasificaciones() {
+    if (!state.clasificaciones.length) return [];
+    const desde = state.filters.desde ? startOfDay(state.filters.desde).getTime() : 0;
+    const hasta = state.filters.hasta ? endOfDay(state.filters.hasta).getTime() : Date.now();
+
+    return state.clasificaciones.filter(c => {
+      const ts = c.fecha?.toDate?.() || new Date(0);
+      const t = ts.getTime();
+      if (t < desde || t > hasta) return false;
+      if (state.filters.ruta && c.rutaId !== state.filters.ruta) return false;
+      if (state.filters.chofer && c.byUid !== state.filters.chofer) return false;
+      return true;
+    });
+  }
+
+  function getFilteredIncidents() {
+    if (!state.incidents.length) return [];
+    const desde = state.filters.desde ? startOfDay(state.filters.desde).getTime() : 0;
+    const hasta = state.filters.hasta ? endOfDay(state.filters.hasta).getTime() : Date.now();
+
+    return state.incidents.filter(i => {
+      const ts = i.createdAt?.toDate?.() || new Date(0);
+      const t = ts.getTime();
+      if (t < desde || t > hasta) return false;
+      if (state.filters.ruta && i.rutaId !== state.filters.ruta) return false;
+      if (state.filters.chofer && i.driverUid !== state.filters.chofer) return false;
+      return true;
+    });
+  }
+
+  // ===== KPIs =====
+  function calculateKPIs() {
+    const rutas = getFilteredRutas();
+    const clasifs = getFilteredClasificaciones();
+    const incs = getFilteredIncidents();
+
+    const cumplidas = rutas.filter(r => ['ok', 'completada', 'operativo'].includes((r.estado || '').toLowerCase())).length;
+    const total = rutas.length;
+    const cumplimiento = total > 0 ? Math.round((cumplidas / total) * 100) : 0;
+
+    const choferesCont = new Set(rutas.map(r => r.driverUid).filter(Boolean)).size;
+    const residuosTotal = clasifs.reduce((s, c) => s + ((c.m3?.total) || 0), 0);
+
+    $('kCumpli').textContent = cumplimiento + '%';
+    $('kIncidencias').textContent = incs.length;
+    $('kChoferes').textContent = choferesCont;
+    $('kEficiencia').textContent = cumplimiento + '%';
+  }
+
+  // ===== Gráficas =====
+  function destroyCharts() {
+    Object.values(state.charts).forEach(c => c?.destroy?.());
+    state.charts = {};
+  }
+
+  function renderCharts() {
+    destroyCharts();
+
+    const rutas = getFilteredRutas();
+    const clasifs = getFilteredClasificaciones();
+    const incs = getFilteredIncidents();
+
+    // 1. Cumplimiento por chofer
+    renderChartCumpli(rutas);
+
+    // 2. Incidencias por chofer
+    renderChartIncidencias(incs);
+
+    // 3. Evolución diaria
+    renderChartEvolucion(rutas);
+
+    // 4. Clasificación (pie/doughnut)
+    renderChartClasificacion(clasifs);
+  }
+
+  function renderChartCumpli(rutas) {
+    const chofMap = new Map();
+    rutas.forEach(r => {
+      const uid = r.driverUid || '_sin';
+      if (!chofMap.has(uid)) chofMap.set(uid, { total: 0, cumplidas: 0 });
+      const curr = chofMap.get(uid);
+      curr.total++;
+      if (['ok', 'completada', 'operativo'].includes((r.estado || '').toLowerCase())) curr.cumplidas++;
+    });
+
+    const labels = [];
+    const dataCumpli = [];
+    const dataPend = [];
+    const chofList = Array.from(state.choferes.values()).sort((a, b) => (a.displayName || '').localeCompare(b.displayName || ''));
+
+    chofList.forEach(c => {
+      const d = chofMap.get(c.uid);
+      if (d) {
+        labels.push(c.displayName);
+        dataCumpli.push(d.cumplidas);
+        dataPend.push(d.total - d.cumplidas);
+      }
+    });
+
+    if (labels.length === 0) {
+      $('chartCumpliEmpty').style.display = 'block';
+      return;
+    }
+    $('chartCumpliEmpty').style.display = 'none';
+
+    const ctx = $('chartCumpli').getContext('2d');
+    state.charts.cumpli = new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels: labels,
+        datasets: [
+          { label: 'Cumplidas', data: dataCumpli, backgroundColor: '#22c55e', borderRadius: 6 },
+          { label: 'Pendientes', data: dataPend, backgroundColor: '#f59e0b', borderRadius: 6 }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { labels: { color: '#cbd5e1' } } },
+        scales: {
+          y: { stacked: true, ticks: { color: '#9fb0d4' }, grid: { color: '#1a2333' } },
+          x: { stacked: true, ticks: { color: '#9fb0d4' }, grid: { color: '#1a2333' } }
+        }
+      }
+    });
+  }
+
+  function renderChartIncidencias(incs) {
+    const incMap = new Map();
+    incs.forEach(i => {
+      const uid = i.driverUid || '_sin';
+      incMap.set(uid, (incMap.get(uid) || 0) + 1);
+    });
+
+    const labels = [];
+    const data = [];
+    const chofList = Array.from(state.choferes.values()).sort((a, b) => (a.displayName || '').localeCompare(b.displayName || ''));
+
+    chofList.forEach(c => {
+      const cnt = incMap.get(c.uid) || 0;
+      if (cnt > 0) {
+        labels.push(c.displayName);
+        data.push(cnt);
+      }
+    });
+
+    if (labels.length === 0) {
+      $('chartIncidenciasEmpty').style.display = 'block';
+      return;
+    }
+    $('chartIncidenciasEmpty').style.display = 'none';
+
+    const ctx = $('chartIncidencias').getContext('2d');
+    state.charts.incs = new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels: labels,
+        datasets: [{ label: 'Incidencias', data: data, backgroundColor: '#ef4444', borderRadius: 6 }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { labels: { color: '#cbd5e1' } } },
+        scales: {
+          y: { ticks: { color: '#9fb0d4' }, grid: { color: '#1a2333' } },
+          x: { ticks: { color: '#9fb0d4' }, grid: { color: '#1a2333' } }
+        }
+      }
+    });
+  }
+
+  function renderChartEvolucion(rutas) {
+    const desde = state.filters.desde || new Date();
+    const hasta = state.filters.hasta || new Date();
+    const days = [];
+    const data = [];
+
+    const curr = new Date(desde);
+    while (curr <= hasta) {
+      days.push(toISODate(curr));
+      const dayStart = startOfDay(new Date(curr));
+      const dayEnd = endOfDay(new Date(curr));
+      const count = rutas.filter(r => {
+        const t = r.updatedAt?.toDate?.() || new Date(0);
+        return t >= dayStart && t <= dayEnd;
+      }).length;
+      data.push(count);
+      curr.setDate(curr.getDate() + 1);
+    }
+
+    if (days.length === 0) {
+      $('chartEvolucionEmpty').style.display = 'block';
+      return;
+    }
+    $('chartEvolucionEmpty').style.display = 'none';
+
+    const ctx = $('chartEvolucion').getContext('2d');
+    state.charts.evol = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: days,
+        datasets: [{
+          label: 'Recorridos/día',
+          data: data,
+          borderColor: '#4f8cff',
+          backgroundColor: 'rgba(79,140,255,0.1)',
+          tension: 0.3,
+          fill: true,
+          pointBackgroundColor: '#4f8cff'
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { labels: { color: '#cbd5e1' } } },
+        scales: {
+          y: { ticks: { color: '#9fb0d4' }, grid: { color: '#1a2333' } },
+          x: { ticks: { color: '#9fb0d4' }, grid: { color: '#1a2333' } }
+        }
+      }
+    });
+  }
+
+  function renderChartClasificacion(clasifs) {
+    let org = 0, rec = 0, nrec = 0;
+    clasifs.forEach(c => {
+      org += c.m3?.organicos || 0;
+      rec += c.m3?.reciclables || 0;
+      nrec += c.m3?.no_reciclables || 0;
+    });
+
+    const total = org + rec + nrec;
+    if (total === 0) {
+      $('chartClasificacionEmpty').style.display = 'block';
+      return;
+    }
+    $('chartClasificacionEmpty').style.display = 'none';
+
+    const ctx = $('chartClasificacion').getContext('2d');
+    state.charts.clasif = new Chart(ctx, {
+      type: 'doughnut',
+      data: {
+        labels: ['Orgánicos', 'Reciclables', 'No reciclables'],
+        datasets: [{
+          data: [org, rec, nrec],
+          backgroundColor: ['#10b981', '#22c55e', '#fbbf24']
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { labels: { color: '#cbd5e1' } } }
+      }
+    });
+  }
+
+  // ===== Tablas =====
+  function renderTablaDesempe() {
+    const rutas = getFilteredRutas();
+    const incs = getFilteredIncidents();
+    const clasifs = getFilteredClasificaciones();
+
+    const chofMap = new Map();
+    state.choferes.forEach((u, uid) => {
+      chofMap.set(uid, { displayName: u.displayName, rutas: 0, cumplidas: 0, incs: 0, residuos: 0 });
+    });
+
+    rutas.forEach(r => {
+      const uid = r.driverUid || '_sin';
+      if (chofMap.has(uid)) {
+        const d = chofMap.get(uid);
+        d.rutas++;
+        if (['ok', 'completada', 'operativo'].includes((r.estado || '').toLowerCase())) d.cumplidas++;
+      }
+    });
+
+    incs.forEach(i => {
+      const uid = i.driverUid || '_sin';
+      if (chofMap.has(uid)) chofMap.get(uid).incs++;
+    });
+
+    clasifs.forEach(c => {
+      const uid = c.byUid || '_sin';
+      if (chofMap.has(uid)) chofMap.get(uid).residuos += c.m3?.total || 0;
+    });
+
+    const tb = $('tbDesempe');
+    tb.innerHTML = '';
+
+    if (chofMap.size === 0) {
+      tb.innerHTML = '<tr><td colspan="8" class="muted">Sin datos en el período seleccionado.</td></tr>';
+      return;
+    }
+
+    Array.from(chofMap.values()).forEach(d => {
+      const porce = d.rutas > 0 ? Math.round((d.cumplidas / d.rutas) * 100) : 0;
+      const statusBg = porce >= 80 ? 'bueno' : porce >= 60 ? 'regular' : 'malo';
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${d.displayName}</td>
+        <td>${d.rutas}</td>
+        <td>${d.cumplidas}</td>
+        <td>${d.rutas - d.cumplidas}</td>
+        <td><strong>${porce}%</strong></td>
+        <td>${d.incs}</td>
+        <td>${d.residuos.toFixed(2)}</td>
+        <td><span class="status-badge ${statusBg}"><span style="font-size:10px">●</span> ${porce >= 80 ? 'Excelente' : porce >= 60 ? 'Regular' : 'Bajo'}</span></td>
+      `;
+      tb.appendChild(tr);
+    });
+  }
+
+  function renderTablaRutas() {
+    const rutas = getFilteredRutas();
+    const tb = $('tbRutas');
+    tb.innerHTML = '';
+
+    if (rutas.length === 0) {
+      tb.innerHTML = '<tr><td colspan="6" class="muted">Sin rutas en el período seleccionado.</td></tr>';
+      return;
+    }
+
+    rutas
+      .sort((a, b) => (b.updatedAt?.toDate?.() || new Date(0)) - (a.updatedAt?.toDate?.() || new Date(0)))
+      .forEach(r => {
+        const tr = document.createElement('tr');
+        const estado = (r.estado || 'pendiente').toLowerCase();
+        const statusBg = ['ok', 'completada', 'operativo'].includes(estado) ? 'bueno' : 'regular';
+        tr.innerHTML = `
+          <td>${r.updatedAt ? formatTs(r.updatedAt) : '—'}</td>
+          <td>${r.nombre || '—'}</td>
+          <td>${resolveDriverName(r.driverUid)}</td>
+          <td><span class="status-badge ${statusBg}"><span style="font-size:10px">●</span> ${r.estado || '—'}</span></td>
+          <td>${r.path?.length ? (turf?.length(turf.lineString(r.path.map(p => [p.lng, p.lat])), { units: 'kilometers' }) || '—').toFixed(2) + ' km' : '—'}</td>
+          <td>${r.barrios || '—'}</td>
+        `;
+        tb.appendChild(tr);
+      });
+  }
+
+  // ===== Render completo =====
+  function renderReportes() {
+    calculateKPIs();
+    renderCharts();
+    renderTablaDesempe();
+    renderTablaRutas();
+  }
+
+  // ===== Exportar =====
+  function exportCSV() {
+    const rutas = getFilteredRutas();
+    const headers = ['Fecha', 'Ruta', 'Chofer', 'Estado', 'Barrios'];
+    const rows = rutas.map(r => [
+      r.updatedAt ? formatTs(r.updatedAt) : '—',
+      r.nombre || '—',
+      resolveDriverName(r.driverUid),
+      r.estado || '—',
+      r.barrios || '—'
+    ]);
+
+    const csv = '\uFEFF' + [headers, ...rows].map(r => r.map(c => `"${c}"`).join(',')).join('\r\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `reportes_${new Date().toISOString().split('T')[0]}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function exportPDF() {
+    alert('Función de exportación PDF en desarrollo. Por ahora usa la opción CSV.');
+  }
+
+  // ===== Eventos =====
+  $('btnFiltrar').addEventListener('click', applyFilters);
+  $('btnLimpiar').addEventListener('click', clearFilters);
+  $('btnExportCSV').addEventListener('click', exportCSV);
+  $('btnExportPDF').addEventListener('click', exportPDF);
+
+  // ===== Firestore listeners =====
+  onAuthStateChanged(auth, async (user) => {
+    if (!user) return;
+
+    const udoc = await getUserDoc(user.uid);
+    $('userName').textContent = udoc?.displayName || user.email || 'Usuario';
+    $('userRole').textContent = udoc?.role || '—';
+
+    await loadChoferes();
+    await loadRutas();
+
+    // Escuchar rutas en tiempo real
+    onSnapshot(query(collection(db, 'rutas'), orderBy('updatedAt', 'desc')), (snap) => {
+      state.rutas = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      renderReportes();
+    });
+
+    // Escuchar clasificaciones
+    onSnapshot(query(collection(db, 'clasificaciones'), orderBy('fecha', 'desc')), (snap) => {
+      state.clasificaciones = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      renderReportes();
+    });
+
+    // Escuchar incidencias
+    onSnapshot(query(collection(db, 'incidents'), orderBy('createdAt', 'desc')), (snap) => {
+      state.incidents = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      renderReportes();
+    });
+
+    // Cargar inicial
+    applyFilters();
+  });
+
+  // Exponer para handlers inline
+  window.applyFilters = applyFilters;
+  window.clearFilters = clearFilters;
+</script>
+</body>
+</html>

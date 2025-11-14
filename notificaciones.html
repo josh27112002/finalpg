@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Notificaciones | Gestión de Residuos</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0b1221; --panel:#0f172a; --muted:#94a3b8; --fg:#e5e7eb; --line:#1f2937; --accent:#22c55e;
+    --brand:#4f8cff; --brand-2:#22c55e; --shadow:0 10px 30px rgba(0,0,0,.35);
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;font-family:Inter,system-ui;background:var(--bg);color:var(--fg);
+    display:grid;grid-template-columns:260px 1fr;min-height:100vh
+  }
+
+  aside{
+    background: linear-gradient(180deg, #121622, #0f121b 50%, #0f1115);
+    border-right:1px solid var(--line);
+    padding:20px 16px;
+    position:sticky; top:0; height:100vh;
+  }
+  .logo{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.3px}
+  .logo i{
+    width:32px;height:32px;display:inline-grid;place-items:center;border-radius:10px;
+    background:linear-gradient(135deg, var(--brand), #7aa7ff); box-shadow:var(--shadow);
+  }
+  .tag,.pill{
+    display:inline-block;padding:4px 8px;border-radius:999px;background:#122035;
+    border:1px solid #23334d;font-size:.75rem
+  }
+  .tag{color:#9fc1ff}
+  .pill{color:#b9ccff}
+  nav{margin-top:26px;display:flex;flex-direction:column;gap:8px}
+  .nav-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;color:var(--muted);text-decoration:none;border:1px solid transparent}
+  .nav-item:hover{background:#121623;color:#ffffff;border-color:#1a2333}
+  .nav-item.active{background:#172033;color:#ffffff;border-color:#20304a}
+  .aside-foot{margin-top:auto;font-size:.85rem;color:var(--muted);opacity:.9}
+
+  main{grid-column:2;padding:18px;display:grid;grid-template-columns:320px 1fr;gap:16px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px}
+
+  .list-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+  .chat-list{display:flex;flex-direction:column;gap:8px;max-height:calc(100vh - 160px);overflow:auto}
+  .chat-item{padding:10px;border-radius:12px;background:#101828;border:1px solid #1e293b;cursor:pointer;display:flex;justify-content:space-between;align-items:center}
+  .chat-item:hover{background:#121f33}
+  .chat-item.active{background:#172033;border-color:#20304a}
+  .badge-disabled{background:#dc2626;color:#fff;font-size:.7rem;padding:3px 6px;border-radius:6px}
+
+  .chat-wrap{display:flex;flex-direction:column;height:calc(100vh - 120px)}
+  .chat-title{margin:0 0 8px 0}
+  .chat-body{flex:1;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:12px;background:#0d1628}
+  .message{padding:10px 14px;border-radius:12px;max-width:75%;line-height:1.45;margin:6px 0;white-space:pre-wrap}
+  .mine{background:#22c55e33;align-self:flex-end}
+  .theirs{background:#1f2937;align-self:flex-start}
+  .input-area{display:flex;gap:8px;margin-top:10px}
+  .input{flex:1;background:#0c1426;border:1px solid #1f2937;border-radius:10px;padding:10px;color:#e5e7eb}
+  .btn{background:var(--accent);color:#062c13;border:none;border-radius:10px;padding:10px 12px;font-weight:700;cursor:pointer}
+  .btn.ghost{background:#0c1426;color:#e5e7eb;border:1px solid #1f2937}
+  .muted{color:#9fb2ce;font-size:.9rem}
+
+  .modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:50}
+  .modal{width:min(560px,96%);background:#0f172a;border:1px solid #1f2937;border-radius:16px;padding:16px;box-shadow:0 10px 30px #000a}
+  .modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+  .close-x{background:#101828;border:1px solid #1f2937;border-radius:10px;padding:6px 10px;color:#cbd5e1;cursor:pointer}
+  .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .form-field{display:flex;flex-direction:column;gap:6px}
+  .form-field input,.form-field textarea,.form-field select{padding:10px 12px;background:#0e1422;border:1px solid #1a2333;color:#fff;border-radius:10px;outline:none}
+  .modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
+
+  @media (max-width:1100px){ main{grid-template-columns:1fr} aside{position:static;height:auto} .form-grid{grid-template-columns:1fr} }
+</style>
+</head>
+<body>
+  <aside>
+    <div class="logo">
+      <i>♻️</i>
+      <div>Gestión Residuos<br><span class="tag">Municipalidad de Jutiapa</span></div>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;margin-top:12px">
+      <strong id="userName">Usuarios</strong>
+      <span class="pill" id="userRole">Rol</span>
+    </div>
+    <nav id="sideNav">
+      <a class="nav-item" href="dashboard.html">🏠 Inicio</a>
+      <a class="nav-item" href="rutas.html">🚚 Rutas</a>
+      <a class="nav-item" href="recursos.html">🧹 Recolecciones</a>
+      <a class="nav-item" href="clasificacion.html">♻️ Clasificación</a>
+      <a class="nav-item" href="notificaciones.html">🔔 Notificaciones</a>
+      <a class="nav-item" href="users.html">👥 Usuarios</a>
+      <a class="nav-item" href="incidencias.html">📊 Incidencias</a>
+      <a class="nav-item active" href="reportes.html">📈 Reportes</a>
+    </nav>
+    <div class="aside-foot">
+      <p>Versión 0.9 • Notificaciones</p>
+      <p>Estado: <span class="tag">Firestore</span></p>
+    </div>
+  </aside>
+
+  <main>
+    <section class="card">
+      <div class="list-head">
+        <h3 style="margin:0">Conversaciones</h3>
+        <button id="btnNew" class="btn" style="display:none">➕ Nuevo aviso</button>
+      </div>
+      <div id="chatList" class="chat-list"><div class="muted">Cargando…</div></div>
+    </section>
+
+    <section class="card chat-wrap">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <h2 id="chatTitle" class="chat-title">Selecciona una conversación</h2>
+        <div id="chatActions" style="display:none;gap:8px">
+          <button id="btnDeactivate" class="btn ghost" style="background:#1f2937;color:#fff">Desactivar</button>
+          <button id="btnDelete" class="btn" style="background:#ef4444;color:#fff">Eliminar</button>
+        </div>
+      </div>
+      <div id="messages" class="chat-body"></div>
+      <div class="input-area">
+        <input id="msgInput" class="input" placeholder="Escribe un mensaje…" disabled />
+        <button id="btnSend" class="btn" disabled>Enviar</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal nuevo aviso -->
+  <div id="modalBackdrop" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 style="margin:0">Nuevo aviso</h3>
+        <button id="closeModal" class="close-x">✕</button>
+      </div>
+      <div class="form-grid">
+        <div class="form-field">
+          <label>Título</label>
+          <input id="mTitle" placeholder="Ej: Problemas en ruta">
+        </div>
+        <div class="form-field">
+          <label>Destinatario</label>
+          <select id="mRecipient">
+            <option value="ALL">— Difusión: todos los operadores —</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label>Duración (horas hasta eliminarse)</label>
+          <input id="mHours" type="number" min="1" max="168" value="24">
+        </div>
+        <div class="form-field" style="grid-column:1/-1">
+          <label>Contenido</label>
+          <textarea id="mBody" rows="5" placeholder="Escribe el contenido del aviso…"></textarea>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn ghost" id="cancelModal">Cancelar</button>
+        <button class="btn" id="createNotice">Crear y enviar</button>
+      </div>
+    </div>
+  </div>
+
+<script type="module">
+  import { guardAuth, auth, db, getUserDoc } from './firebase.js';
+  import {
+    collection, addDoc, serverTimestamp, query, orderBy, onSnapshot, where, getDocs,
+    doc, updateDoc, deleteDoc, Timestamp
+  } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
+
+  await guardAuth('./index.html');
+  const me = auth.currentUser;
+  const meDoc = await getUserDoc(me.uid);
+  const role = (meDoc?.role || '').toLowerCase();
+
+  document.getElementById('userName').textContent = meDoc?.displayName || me.email || 'Usuario';
+  document.getElementById('userRole').textContent = meDoc?.role || '—';
+
+  const chatList = document.getElementById('chatList');
+  const messagesEl = document.getElementById('messages');
+  const chatTitle = document.getElementById('chatTitle');
+  const msgInput = document.getElementById('msgInput');
+  const btnSend = document.getElementById('btnSend');
+  const btnNew = document.getElementById('btnNew');
+  const chatActions = document.getElementById('chatActions');
+  const btnDeactivate = document.getElementById('btnDeactivate');
+  const btnDelete = document.getElementById('btnDelete');
+  let activeId = null, activeStatus = null, unsubReplies = null;
+
+  const modal = document.getElementById('modalBackdrop');
+  const openModal = ()=>{ modal.style.display='flex'; };
+  const closeModal = ()=>{ modal.style.display='none'; };
+  document.getElementById('closeModal').onclick = closeModal;
+  document.getElementById('cancelModal').onclick = closeModal;
+
+  if (role === 'admin' || role === 'supervisor') {
+    btnNew.style.display = 'inline-block';
+    chatActions.style.display = 'flex';
+  }
+  btnNew.onclick = openModal;
+
+  const mRecipient = document.getElementById('mRecipient');
+  async function loadOperators(){
+    const snap = await getDocs(query(collection(db,'users'), where('role','==','operador')));
+    snap.forEach(d=>{
+      const u = d.data();
+      const opt = document.createElement('option');
+      opt.value = d.id;
+      opt.textContent = `${u.displayName || u.email || d.id} (operador)`;
+      mRecipient.appendChild(opt);
+    });
+  }
+  if (role === 'admin' || role === 'supervisor') loadOperators();
+
+  chatList.innerHTML = '<div class="muted">Cargando…</div>';
+  const qAdmin = query(collection(db,'notifications'), orderBy('sentAt','desc'));
+  const qMine  = query(collection(db,'notifications'), where('recipientUid','==', me.uid), orderBy('sentAt','desc'));
+  const qBroadcast = query(collection(db,'notifications'), where('broadcast','==', true), orderBy('sentAt','desc'));
+
+  if (role === 'admin' || role === 'supervisor'){
+    onSnapshot(qAdmin, snap=>renderChatListInner(snap.docs.map(d=>({id:d.id,...d.data()}))));
+  } else {
+    let listA=[], listB=[];
+    onSnapshot(qMine, s=>{listA=s.docs.map(d=>({id:d.id,...d.data()})); renderCombined();});
+    onSnapshot(qBroadcast, s=>{listB=s.docs.map(d=>({id:d.id,...d.data()})); renderCombined();});
+    function renderCombined(){
+      const merged=[...listA,...listB].sort((a,b)=>(b.sentAt?.seconds||0)-(a.sentAt?.seconds||0));
+      renderChatListInner(merged);
+    }
+  }
+
+  function renderChatListInner(items){
+    chatList.innerHTML='';
+    if(!items.length){chatList.innerHTML='<div class="muted">Sin mensajes</div>';return;}
+    items.forEach(n=>{
+      const div=document.createElement('div');
+      div.className='chat-item';
+      div.innerHTML=`<span>${n.title||'(sin título)'}</span>`+(n.status==='disabled'?'<span class="badge-disabled">Desactivada</span>':'');
+      div.onclick=()=>openChat(n.id,n);
+      chatList.appendChild(div);
+    });
+  }
+
+  function openChat(id,n){
+    activeId=id;
+    activeStatus=n.status||'sent';
+    btnDeactivate.textContent=activeStatus==='disabled'?'Activar':'Desactivar';
+    chatTitle.textContent=n.title||'Mensaje';
+    msgInput.disabled=false; btnSend.disabled=false;
+
+    if(unsubReplies)unsubReplies();
+    const repliesRef=collection(db,`notifications/${id}/replies`);
+    const q=query(repliesRef,orderBy('sentAt','asc'));
+    unsubReplies=onSnapshot(q,snap=>{
+      messagesEl.innerHTML='';
+      if(n.status==='disabled'){
+        const warn=document.createElement('div');
+        warn.className='muted';
+        warn.textContent='⚠️ Esta notificación está desactivada.';
+        messagesEl.appendChild(warn);
+      }
+      if(n.body){
+        const init=document.createElement('div');
+        init.className='message theirs';
+        init.textContent=n.body;
+        messagesEl.appendChild(init);
+      }
+      snap.forEach(d=>{
+        const m=d.data(),div=document.createElement('div');
+        div.className='message '+(m.uid===me.uid?'mine':'theirs');
+        div.textContent=m.text||'';
+        messagesEl.appendChild(div);
+      });
+      messagesEl.scrollTop=messagesEl.scrollHeight;
+    });
+  }
+
+  btnSend.onclick=async()=>{
+    const text=msgInput.value.trim();
+    if(!text||!activeId)return;
+    msgInput.value='';
+    await addDoc(collection(db,`notifications/${activeId}/replies`),{
+      uid:me.uid,role,text,sentAt:serverTimestamp()
+    });
+  };
+
+  document.getElementById('createNotice').onclick=async()=>{
+    const title=document.getElementById('mTitle').value.trim();
+    const body=document.getElementById('mBody').value.trim();
+    const rec=mRecipient.value;
+    const hours=parseFloat(document.getElementById('mHours').value)||24;
+    if(!title||!body){alert('Completa título y contenido.');return;}
+    const expiresAt=Timestamp.fromDate(new Date(Date.now()+hours*60*60*1000));
+    const payload={
+      title,body,
+      senderUid:me.uid,senderRole:role,
+      recipientUid:rec==='ALL'?null:rec,
+      recipientRole:rec==='ALL'?null:'operador',
+      broadcast:rec==='ALL',
+      status:'sent',
+      sentAt:serverTimestamp(),
+      expiresAt,
+      updatedAt:serverTimestamp()
+    };
+    await addDoc(collection(db,'notifications'),payload);
+    closeModal();
+    alert("Notificación creada con vencimiento en "+hours+"h");
+  };
+
+  btnDeactivate.onclick=async()=>{
+    if(!activeId)return alert("Selecciona una conversación primero");
+    const newStatus=activeStatus==='disabled'?'sent':'disabled';
+    const msg=newStatus==='disabled'?"¿Desactivar esta notificación?":"¿Activar esta notificación nuevamente?";
+    if(!confirm(msg))return;
+    await updateDoc(doc(db,"notifications",activeId),{status:newStatus,updatedAt:serverTimestamp()});
+    activeStatus=newStatus;
+    btnDeactivate.textContent=activeStatus==='disabled'?'Activar':'Desactivar';
+    alert(newStatus==='disabled'?"Notificación desactivada.":"Notificación activada.");
+  };
+
+  btnDelete.onclick=async()=>{
+    if(!activeId)return alert("Selecciona una conversación primero");
+    if(!confirm("¿Eliminar esta notificación permanentemente?"))return;
+    await deleteDoc(doc(db,"notifications",activeId));
+    activeId=null; chatTitle.textContent="Selecciona una conversación";
+    messagesEl.innerHTML=''; msgInput.disabled=true; btnSend.disabled=true;
+    alert("Notificación eliminada.");
+  };
+</script>
+</body>
+</html>

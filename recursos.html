@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Módulo: Recursos | Gestión de Residuos Jutiapa</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    :root{
+      --bg:#0b1221;--panel:#0f172a;--muted:#94a3b8;--fg:#e5e7eb;--line:#1f2937;
+      --accent:#22c55e;--warn:#f59e0b;--danger:#ef4444
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+
+    body{
+      margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial;
+      background:var(--bg);color:var(--fg);
+      display:grid;
+      grid-template-columns:260px 1fr;
+      grid-template-rows:60px 1fr;
+      min-height:100vh;
+    }
+
+    aside{
+      grid-row:1 / -1;
+      background:#0c1426;border-right:1px solid var(--line);
+      padding:18px;position:sticky;top:0;height:100vh;overflow:auto
+    }
+    .brand{font-weight:800;letter-spacing:.3px;margin-bottom:18px}
+    nav a{display:block;padding:10px 12px;border-radius:10px;color:#cbd5e1;text-decoration:none;margin:4px 0}
+    nav a.active, nav a:hover{background:#13203b}
+
+    header{
+      grid-column:2;grid-row:1;
+      display:flex;justify-content:space-between;align-items:center;
+      padding:0 18px;border-bottom:1px solid var(--line);
+      position:sticky;top:0;z-index:10;
+      background:#0b1221; height:60px;
+    }
+
+    .main{ grid-column:2;grid-row:2; padding:8px 18px 18px; min-height:calc(100vh - 60px); overflow:visible; }
+
+    .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;margin:0}
+    .toolbar{display:flex;flex-wrap:wrap;gap:8px}
+    input,select{ padding:10px 12px;border-radius:10px;border:1px solid #2a374f; background:#0b1221;color:#e5e7eb;outline:none }
+    .btn{background:var(--accent);color:#062c13;border:none;border-radius:10px;padding:10px 12px;font-weight:700;cursor:pointer}
+    .btn.ghost{background:#13203b;color:#cbd5e1}
+    .btn.danger{background:var(--danger);color:#2a0b0b}
+    .btn.warn{background:var(--warn);color:#2a1605}
+    table{width:100%;border-collapse:collapse}
+    th,td{padding:10px;border-bottom:1px solid var(--line);text-align:left;color:#cbd5e1}
+    th{color:#9fb2ce;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+    mark{background:#fde04733;padding:0 .1em;border-radius:.2em}
+
+    .pill{ display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px; border:1px solid #224433;background:#0b1b12;color:#8ef5b5;font-size:.8rem }
+    .muted{color:var(--muted)}
+
+    .grid{ display:grid; grid-template-columns: 1fr 1fr; gap:12px; }
+    .table-wrap{ margin-top:6px; overflow:auto; border:1px solid var(--line); border-radius:12px; }
+    .kpi{ display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
+    .kpi .pill{ background:#13203b; border-color:#23324a; color:#bcd3f1 }
+
+    .tabs{ display:flex; gap:8px; margin:10px 0 14px; }
+    .tabs .btn{ background:#13203b; color:#cbd5e1 }
+    .tabs .btn.active{ background:var(--accent); color:#062c13 }
+
+    /* ⇣ MODALES (fix z-index) */
+    .backdrop{position:fixed;inset:0;background:#0009;display:none;align-items:center;justify-content:center;z-index:2000}
+    .modal{width:920px;max-width:95vw;background:#0f172a;border:1px solid var(--line);border-radius:16px;overflow:hidden;position:relative}
+    .modal header{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line);background:#0d1528}
+    .modal .body{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:14px}
+    .modal .footer{display:flex;justify-content:flex-end;gap:10px;padding:12px 14px;border-top:1px solid var(--line)}
+    .field{display:flex;flex-direction:column;gap:6px}
+    .hint{font-size:.8rem;color:#9fb2ce}
+
+    /* Mapa */
+    .map{ height:360px; border-radius:12px; border:1px solid var(--line); overflow:hidden; position:relative }
+    .leaflet-container{ z-index:1 } /* asegura que quede por debajo del modal */
+    .map-tools{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:10px; }
+
+    /* Cuando hay modal abierto, desactivar interacciones del mapa */
+    body.is-modal-open .map, body.is-modal-open .leaflet-container{ pointer-events:none }
+
+    @media (max-width: 1100px){ .grid{ grid-template-columns:1fr } .modal .body{grid-template-columns:1fr} }
+    @media (max-width: 900px){ body{grid-template-columns:1fr} aside{position:static;height:auto;grid-row:auto} header{grid-column:1;grid-row:1} .main{grid-column:1;grid-row:2;min-height:auto} }
+  /* === Menú lateral (mismo estilo) === */
+    aside {
+      background: linear-gradient(180deg, #121622, #0f121b 50%, #0f1115);
+      border-right: 1px solid #1b2331;
+      padding: 20px 16px; position: sticky; top: 0; height: 100vh;
+    }
+    .logo { display:flex; align-items:center; gap:10px; font-weight:700; letter-spacing:.3px; }
+    .logo i { width:32px; height:32px; display:inline-grid; place-items:center; border-radius:10px; background:linear-gradient(135deg, var(--brand), #7aa7ff); box-shadow: var(--shadow); }
+    .tag { display:inline-block; padding:4px 8px; border-radius:999px; background:#122035; color:#9fc1ff; border:1px solid #23334d; font-size:.75rem; }
+    /* pill para el rol (añadido) */
+    .pill { display:inline-block; padding:4px 8px; border-radius:999px; background:#122035; color:#b9ccff; border:1px solid #23334d; font-size:.75rem; }
+
+    nav { margin-top: 26px; display:flex; flex-direction:column; gap:8px; }
+    .nav-item { display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:12px; color:var(--muted); text-decoration:none; border:1px solid transparent; }
+    .nav-item:hover { background: #121623; color: var(--txt); border-color: #1a2333; }
+    .nav-item.active { background: #172033; color: var(--txt); border-color: #20304a; }
+
+    .aside-foot { margin-top:auto; font-size:.85rem; color: var(--muted); opacity:.9; }
+
+  </style>
+</head>
+<body>
+  <aside>
+    <div class="logo">
+      <i>♻️</i>
+      <div>
+        Gestión Residuos<br>
+        <span class="tag">Municipalidad de Jutiapa</span>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;margin-top:12px">
+      <strong id="userName">Usuarios</strong>
+      <span class="pill" id="userRole">Rol</span>
+    </div>
+    <nav id="sideNav">
+      <a class="nav-item" href="dashboard.html">🏠 Inicio</a>
+      <a class="nav-item" href="rutas.html">🚚 Rutas</a>
+      <a class="nav-item" href="recursos.html">🧹 Recolecciones</a>
+      <a class="nav-item" href="clasificacion.html">♻️ Clasificación</a>
+      <a class="nav-item" href="notificaciones.html">🔔 Notificaciones</a>
+      <a class="nav-item" href="users.html">👥 Usuarios</a>
+      <a class="nav-item" href="incidencias.html">📊 Incidencias</a>
+      <a class="nav-item active" href="reportes.html">📈 Reportes</a>
+    </nav>>
+    <div class="aside-foot">
+      <p>Versión 0.7 • Módulo Rutas</p>
+      <p>Estado: <span class="tag">Leaflet + Firestore</span></p>
+    </div>
+  </aside>
+
+  <header>
+    <div>
+      <strong>Módulo: Recursos</strong>
+      <div class="kpi">
+        <span class="pill">👥 Personal activo: <b id="kUsers" style="margin-left:6px">—</b></span>
+        <span class="pill">🚛 Camiones operativos: <b id="kVehOp" style="margin-left:6px">—</b></span>
+        <span class="pill">📦 Capacidad total (m³): <b id="kCap" style="margin-left:6px">—</b></span>
+        <span class="pill">🗑️ Contenedores operativos: <b id="kContOp" style="margin-left:6px">—</b></span>
+      </div>
+    </div>
+    <div>
+      <button id="btnSignOut" class="btn danger">Salir</button>
+    </div>
+  </header>
+
+  <main class="main">
+    <div class="tabs">
+      <button class="btn" data-tab="personal">👷 Personal</button>
+      <button class="btn" data-tab="camiones">🚛 Camiones</button>
+      <button class="btn active" data-tab="contenedores">🗑️ Contenedores</button>
+    </div>
+
+    <!-- PERSONAL -->
+    <section class="card" id="tab-personal" style="display:none">
+      <div class="toolbar">
+        <input id="pQ" placeholder="Buscar nombre/teléfono/zona…" />
+        <select id="pRol">
+          <option value="">Todos los roles</option>
+          <option value="recolector">Recolector</option>
+          <option value="conductor">Conductor</option>
+          <option value="admin">Admin</option>
+          <option value="usuario">Usuario</option>
+        </select>
+        <select id="pZona">
+          <option value="">Todas las zonas</option>
+          <option>Zona Norte</option>
+          <option>Zona Centro</option>
+          <option>Zona Sur</option>
+        </select>
+        <select id="pTurno">
+          <option value="">Todos los turnos</option>
+          <option>mañana</option><option>tarde</option><option>noche</option>
+        </select>
+        <button class="btn ghost" id="pClear">Limpiar</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Nombre</th><th>Teléfono</th><th>Zona</th><th>Rol</th><th>Turno</th><th>Activo</th><th>Actualizado</th><th></th>
+            </tr>
+          </thead>
+          <tbody id="tbPersonal"><tr><td colspan="8" class="muted">Cargando…</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- CAMIONES -->
+    <section class="card" id="tab-camiones" style="display:none">
+      <div class="toolbar">
+        <input id="vQ" placeholder="Buscar por placa/tipo/estado…" />
+        <select id="vEstado"><option value="">Todos</option><option>operativo</option><option>taller</option><option>inactivo</option></select>
+        <button class="btn" id="btnNewVeh">➕ Nuevo camión</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Placa</th><th>Tipo</th><th>Cap. (m³)</th><th>Estado</th><th>Conductor</th><th>Actualizado</th><th></th></tr></thead>
+          <tbody id="tbVeh"><tr><td colspan="7" class="muted">Cargando…</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- CONTENEDORES (con mapa de 1 solo punto) -->
+    <section class="card" id="tab-contenedores">
+      <div class="toolbar">
+        <input id="cQ" placeholder="Buscar por nombre/zona/estado…" />
+        <select id="cEstado"><option value="">Todos</option><option>operativo</option><option>lleno</option><option>mantenimiento</option></select>
+        <button class="btn" id="btnNewCont">➕ Nuevo contenedor</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Nombre</th><th>Zona</th><th>Cap. (L)</th><th>Estado</th><th>Último vaciado</th><th>Ubicación</th><th>Actualizado</th><th></th></tr></thead>
+          <tbody id="tbCont"><tr><td colspan="8" class="muted">Cargando…</td></tr></tbody>
+        </table>
+      </div>
+
+      <div class="map" id="map"></div>
+      <div class="map-tools">
+        <button class="btn" id="btnDrawPoint">✏️ Trazar punto</button>
+        <button class="btn ghost" id="btnClearPoint">🧹 Limpiar punto</button>
+        <span class="muted" id="mapHint">Haz clic en el mapa para colocar el punto. Arrástralo para ajustar.</span>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL PERSONAL -->
+  <div class="backdrop" id="mUserBackdrop" onclick="if(event.target.id==='mUserBackdrop') closeUserModal()">
+    <div class="modal" role="dialog" aria-modal="true">
+      <header>
+        <h3 style="margin:0">Editar personal</h3>
+        <button class="btn ghost" onclick="closeUserModal()">✕</button>
+      </header>
+      <div class="body">
+        <div class="field"><label>Nombre</label><input id="uNombre" placeholder="Nombre" /></div>
+        <div class="field"><label>Teléfono</label><input id="uTel" placeholder="Teléfono" /></div>
+        <div class="field"><label>Zona</label>
+          <select id="uZona"><option>Zona Norte</option><option>Zona Centro</option><option>Zona Sur</option></select>
+        </div>
+        <div class="field"><label>Rol</label>
+          <select id="uRol"><option>recolector</option><option>conductor</option><option>admin</option><option>usuario</option></select>
+        </div>
+        <div class="field"><label>Turno</label>
+          <select id="uTurno"><option>mañana</option><option>tarde</option><option>noche</option></select>
+        </div>
+        <div class="field"><label>Activo</label>
+          <select id="uActivo"><option value="true">activo</option><option value="false">inactivo</option></select>
+        </div>
+        <input id="uId" type="hidden" />
+      </div>
+      <div class="footer">
+        <button class="btn ghost" onclick="closeUserModal()">Cancelar</button>
+        <button class="btn" onclick="saveUserMeta()">Guardar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL CONTENEDOR -->
+  <div class="backdrop" id="mContBackdrop" onclick="if(event.target.id==='mContBackdrop') closeContModal()">
+    <div class="modal" role="dialog" aria-modal="true">
+      <header>
+        <h3 style="margin:0" id="mContTitle">Nuevo contenedor</h3>
+        <button class="btn ghost" onclick="closeContModal()">✕</button>
+      </header>
+      <div class="body">
+        <div class="field"><label>Nombre / Código</label><input id="cNombre" /></div>
+        <div class="field"><label>Zona</label><select id="cZona"><option>Zona Norte</option><option>Zona Centro</option><option>Zona Sur</option></select></div>
+        <div class="field"><label>Capacidad (L)</label><input id="cCap" type="number" step="1" /></div>
+        <div class="field"><label>Estado</label><select id="cEstadoEdit"><option>operativo</option><option>lleno</option><option>mantenimiento</option></select></div>
+        <div class="field"><label>Lat</label><input id="cLat" type="number" step="0.000001" /></div>
+        <div class="field"><label>Lng</label><input id="cLng" type="number" step="0.000001" /></div>
+        <div class="field" style="grid-column:1/-1">
+          <span class="hint">Puedes colocar/mover el punto en el mapa y luego pulsar “Usar punto del mapa”.</span>
+        </div>
+        <input id="cId" type="hidden" />
+      </div>
+      <div class="footer" style="justify-content:space-between">
+        <button class="btn ghost" id="btnUseMapPoint">📍 Usar punto del mapa</button>
+        <div>
+          <button class="btn warn" onclick="markEmptied()">Marcar vaciado</button>
+          <button class="btn ghost" onclick="closeContModal()">Cancelar</button>
+          <button class="btn" onclick="saveContainer()">Guardar</button>
+          <button class="btn danger" onclick="deleteContainer()">Eliminar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL VEHÍCULO (igual que antes) -->
+  <div class="backdrop" id="mVehBackdrop" onclick="if(event.target.id==='mVehBackdrop') closeVehModal()">
+    <div class="modal" role="dialog" aria-modal="true">
+      <header>
+        <h3 style="margin:0" id="mVehTitle">Nuevo camión</h3>
+        <button class="btn ghost" onclick="closeVehModal()">✕</button>
+      </header>
+      <div class="body">
+        <div class="field"><label>Placa</label><input id="vPlaca" placeholder="GTJ-2458" /></div>
+        <div class="field"><label>Tipo</label><select id="vTipo"><option>grande</option><option>pequeño</option></select></div>
+        <div class="field"><label>Capacidad (m³)</label><input id="vCap" type="number" step="0.1" /></div>
+        <div class="field"><label>Estado</label><select id="vEstadoEdit"><option>operativo</option><option>taller</option><option>inactivo</option></select></div>
+        <div class="field"><label>Conductor</label><select id="vDriver"><option value="">— Sin asignar —</option></select></div>
+        <input id="vId" type="hidden" />
+      </div>
+      <div class="footer">
+        <button class="btn ghost" onclick="closeVehModal()">Cancelar</button>
+        <button class="btn" onclick="saveVehicle()">Guardar</button>
+        <button class="btn danger" onclick="deleteVehicle()">Eliminar</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script type="module">
+    import { db, auth, signOut, onAuthStateChanged, getUserDoc, guardAuth } from './firebase.js';
+    import {
+      collection, addDoc, setDoc, updateDoc, deleteDoc, doc, onSnapshot,
+      serverTimestamp, query, orderBy
+    } from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js';
+
+    const $ = (id)=> document.getElementById(id);
+
+    /* ===== auth + rol admin ===== */
+    const me = await guardAuth('./index.html');
+    const meDoc = await getUserDoc(me.uid);
+    if(!meDoc || meDoc.role !== 'admin'){ alert('Acceso restringido para administradores'); location.href='dashboard.html'; }
+
+    $('btnSignOut').addEventListener('click', ()=> signOut(auth));
+    onAuthStateChanged(auth, async (user)=>{
+      if(user){
+        const udoc = await getUserDoc(user.uid);
+        $('userName').textContent = udoc?.displayName || user.email || 'Usuario';
+        $('userRole').textContent = udoc?.role || '—';
+      }
+    });
+
+    /* ===== Pestañas ===== */
+    const tabBtns = document.querySelectorAll('.tabs .btn');
+    const tabSections = { personal: $('tab-personal'), camiones: $('tab-camiones'), contenedores: $('tab-contenedores') };
+    tabBtns.forEach(b=> b.addEventListener('click', ()=>{
+      tabBtns.forEach(x=>x.classList.remove('active')); b.classList.add('active');
+      Object.values(tabSections).forEach(s=> s.style.display='none');
+      tabSections[b.dataset.tab].style.display='block';
+      if(b.dataset.tab==='contenedores'){ initMapIfNeeded(); setTimeout(()=> map && map.invalidateSize(), 50); }
+    }));
+
+    /* ===== Estado general ===== */
+    const state = {
+      users:[], usersFiltered:[], selUser:null,
+      vehs:[],  vehsFiltered:[],  selVeh:null,
+      conts:[], contsFiltered:[], selCont:null,
+      lastMapPoint:null
+    };
+
+    function refreshKPIs(){
+      $('kUsers').textContent = state.users.filter(u=>u.active!==false).length;
+      $('kVehOp').textContent = state.vehs.filter(v=>v.status==='operativo').length;
+      $('kCap').textContent   = state.vehs.reduce((s,v)=> s + (Number(v.capacity_m3)||0), 0).toFixed(1);
+      $('kContOp').textContent= state.conts.filter(c=>c.status==='operativo').length;
+    }
+
+    const norm = (s='') => s.toString().normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase().trim();
+
+    /* ===== PERSONAL (sin cambios funcionales) ===== */
+    function filterPersonal(){
+      const q = norm($('pQ').value), rol=$('pRol').value, zona=$('pZona').value, turno=$('pTurno').value;
+      state.usersFiltered = state.users.filter(u=>{
+        const s = norm([u.displayName,u.phone,u.zone,u.role,u.turno].join(' '));
+        if(q && !s.includes(q)) return false;
+        if(rol && u.role!==rol) return false;
+        if(zona && u.zone!==zona) return false;
+        if(turno && u.turno!==turno) return false;
+        return true;
+      });
+      drawPersonal(); refreshKPIs();
+    }
+    function drawPersonal(){
+      const tb=$('tbPersonal'); tb.innerHTML='';
+      if(!state.usersFiltered.length){ tb.innerHTML='<tr><td colspan="8" class="muted">Sin resultados</td></tr>'; return; }
+      state.usersFiltered.forEach(u=>{
+        const updated=u.updatedAt?.toDate?.()?u.updatedAt.toDate().toLocaleString():'—';
+        const tr=document.createElement('tr');
+        tr.innerHTML=`<td>${u.displayName||'—'}</td><td>${u.phone||'—'}</td><td>${u.zone||'—'}</td><td>${u.role||'usuario'}</td><td>${u.turno||'—'}</td><td>${u.active===false?'No':'Sí'}</td><td>${updated}</td><td><div style="display:flex;gap:8px"><button class="btn ghost">✏️</button></div></td>`;
+        tr.querySelector('button').onclick=()=> openUserModal(u);
+        tb.appendChild(tr);
+      });
+    }
+    $('pQ').addEventListener('input', filterPersonal);
+    $('pRol').addEventListener('change', filterPersonal);
+    $('pZona').addEventListener('change', filterPersonal);
+    $('pTurno').addEventListener('change', filterPersonal);
+    $('pClear').addEventListener('click', ()=>{ $('pQ').value=''; $('pRol').value=''; $('pZona').value=''; $('pTurno').value=''; filterPersonal(); });
+
+    function openUserModal(u){
+      document.body.classList.add('is-modal-open');
+      $('mUserBackdrop').style.display='flex';
+      state.selUser=u;
+      $('uId').value=u.id; $('uNombre').value=u.displayName||''; $('uTel').value=u.phone||'';
+      $('uZona').value=u.zone||'Zona Norte'; $('uRol').value=u.role||'usuario';
+      $('uTurno').value=u.turno||'mañana'; $('uActivo').value=(u.active===false)?'false':'true';
+    }
+    window.closeUserModal = ()=>{ document.body.classList.remove('is-modal-open'); $('mUserBackdrop').style.display='none'; state.selUser=null; };
+    window.saveUserMeta = async ()=>{
+      if(!state.selUser) return alert('Selecciona un usuario.');
+      const payload={ displayName:$('uNombre').value.trim(), phone:$('uTel').value.trim(), zone:$('uZona').value, role:$('uRol').value, turno:$('uTurno').value, active:$('uActivo').value==='true', updatedAt: serverTimestamp() };
+      try{ await updateDoc(doc(db,'users',state.selUser.id), payload); closeUserModal(); }catch(e){ console.error(e); alert('No se pudo guardar.'); }
+    };
+    onSnapshot(query(collection(db,'users'), orderBy('updatedAt','desc')), (snap)=>{ state.users=snap.docs.map(d=>({id:d.id,...d.data()})); state.usersFiltered=state.users.slice(); drawPersonal(); refreshKPIs(); loadDriversOptions(); });
+
+    /* ===== VEHÍCULOS ===== */
+    function filterVehicles(){ const q=norm($('vQ').value), e=$('vEstado').value; state.vehsFiltered = state.vehs.filter(v=>{ const s=norm([v.plate,v.type,v.status].join(' ')); if(q && !s.includes(q)) return false; if(e && v.status!==e) return false; return true; }); drawVehicles(); refreshKPIs(); }
+    function drawVehicles(){ const tb=$('tbVeh'); tb.innerHTML=''; if(!state.vehsFiltered.length){ tb.innerHTML='<tr><td colspan="7" class="muted">Sin resultados</td></tr>'; return; } state.vehsFiltered.forEach(v=>{ const updated=v.updatedAt?.toDate?.()?v.updatedAt.toDate().toLocaleString():'—'; const driver=state.users.find(u=>u.id===v.driverUserId)?.displayName||'—'; const tr=document.createElement('tr'); tr.innerHTML=`<td>${v.plate||'—'}</td><td>${v.type||'—'}</td><td>${v.capacity_m3||'—'}</td><td>${v.status||'—'}</td><td>${driver}</td><td>${updated}</td><td><div style="display:flex;gap:8px"><button class="btn ghost">✏️</button></div></td>`; tr.querySelector('button').onclick=()=> openVehModal(v); tb.appendChild(tr); }); }
+    $('vQ').addEventListener('input', filterVehicles); $('vEstado').addEventListener('change', filterVehicles);
+    function loadDriversOptions(){ const sel=$('vDriver'); if(!sel) return; sel.innerHTML='<option value="">— Sin asignar —</option>'; state.users.filter(u=>u.role==='conductor' && u.active!==false).forEach(u=>{ const op=document.createElement('option'); op.value=u.id; op.textContent=u.displayName||u.email||u.id; sel.appendChild(op); }); }
+    $('btnNewVeh').addEventListener('click', ()=> openVehModal());
+    function openVehModal(v){ document.body.classList.add('is-modal-open'); $('mVehBackdrop').style.display='flex'; $('mVehTitle').textContent=v?'Editar camión':'Nuevo camión'; state.selVeh=v||null; $('vId').value=v?.id||''; $('vPlaca').value=v?.plate||''; $('vTipo').value=v?.type||'grande'; $('vCap').value=v?.capacity_m3||''; $('vEstadoEdit').value=v?.status||'operativo'; $('vDriver').value=v?.driverUserId||''; }
+    window.closeVehModal = ()=>{ document.body.classList.remove('is-modal-open'); $('mVehBackdrop').style.display='none'; state.selVeh=null; };
+    window.saveVehicle = async ()=>{ const payload={ plate:$('vPlaca').value.trim(), type:$('vTipo').value, capacity_m3:Number($('vCap').value)||0, status:$('vEstadoEdit').value, driverUserId:$('vDriver').value||null, updatedAt: serverTimestamp() }; try{ if(state.selVeh){ await updateDoc(doc(db,'vehicles',state.selVeh.id), payload); } else { payload.createdAt=serverTimestamp(); await addDoc(collection(db,'vehicles'), payload); } closeVehModal(); }catch(e){ console.error(e); alert('No se pudo guardar.'); } };
+    window.deleteVehicle = async ()=>{ if(!state.selVeh) return alert('Selecciona un camión.'); if(!confirm('¿Eliminar camión?')) return; try{ await deleteDoc(doc(db,'vehicles',state.selVeh.id)); closeVehModal(); }catch(e){ console.error(e); alert('No se pudo eliminar.'); } };
+    onSnapshot(query(collection(db,'vehicles'), orderBy('updatedAt','desc')), (snap)=>{ state.vehs=snap.docs.map(d=>({id:d.id,...d.data()})); state.vehsFiltered=state.vehs.slice(); drawVehicles(); refreshKPIs(); });
+
+    /* ===== CONTENEDORES + MAPA (1 solo marcador) ===== */
+    let map = null;            // instancia Leaflet
+    let singleMarker = null;   // único marcador permitido
+    let drawing = false;       // modo trazado
+
+    function initMapIfNeeded(){
+      if(map) return;
+      map = L.map('map', { zoomControl:true });
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution:'&copy; OpenStreetMap contributors' }).addTo(map);
+      map.setView([14.2800, -89.8750], 14);
+      setTimeout(()=> map.invalidateSize(), 0);
+
+      map.on('click', (e)=>{
+        if(!drawing) return;
+        placeOrMoveMarker(e.latlng.lat, e.latlng.lng, true);
+      });
+    }
+
+    function placeOrMoveMarker(lat, lng, fromMapClick=false){
+      if(!map) return;
+      if(!singleMarker){
+        singleMarker = L.marker([lat,lng], { draggable:true }).addTo(map);
+        singleMarker.on('dragend', ()=>{
+          const p = singleMarker.getLatLng();
+          state.lastMapPoint = { lat: p.lat, lng: p.lng };
+        });
+      } else {
+        singleMarker.setLatLng([lat,lng]);
+      }
+      state.lastMapPoint = { lat, lng };
+      if(fromMapClick) map.setView([lat,lng]);
+    }
+
+    function clearSingleMarker(){
+      if(singleMarker && map){
+        map.removeLayer(singleMarker);
+      }
+      singleMarker = null;
+      state.lastMapPoint = null;
+    }
+
+    // UI botones de mapa
+    const btnDrawPoint = $('btnDrawPoint');
+    const btnClearPoint = $('btnClearPoint');
+    const mapHint = $('mapHint');
+
+    btnDrawPoint.addEventListener('click', ()=>{
+      drawing = !drawing;
+      btnDrawPoint.textContent = drawing ? '✅ Trazando… (clic en el mapa)' : '✏️ Trazar punto';
+      mapHint.textContent = drawing ? 'Haz clic en el mapa para colocar/mover el punto.' : 'Puedes arrastrar el punto o abrir un contenedor para centrar.';
+    });
+
+    btnClearPoint.addEventListener('click', ()=>{
+      clearSingleMarker();
+    });
+
+    // Tabla contenedores (sin pintar muchos marcadores; solo 1 al abrir/editar)
+    function filterContainers(){
+      const q=norm($('cQ').value), e=$('cEstado').value;
+      state.contsFiltered = state.conts.filter(c=>{
+        const s=norm([c.name,c.zone,c.status].join(' '));
+        if(q && !s.includes(q)) return false;
+        if(e && c.status!==e) return false;
+        return true;
+      });
+      drawContainers(); refreshKPIs();
+    }
+
+    function drawContainers(){
+      const tb=$('tbCont'); tb.innerHTML='';
+      if(!state.contsFiltered.length){ tb.innerHTML='<tr><td colspan="8" class="muted">Sin resultados</td></tr>'; return; }
+      state.contsFiltered.forEach(c=>{
+        const updated=c.updatedAt?.toDate?.()?c.updatedAt.toDate().toLocaleString():'—';
+        const last=c.lastEmptiedAt?.toDate?.()?c.lastEmptiedAt.toDate().toLocaleString():'—';
+        const loc=c.location?`${Number(c.location.lat).toFixed(5)}, ${Number(c.location.lng).toFixed(5)}`:'—';
+        const tr=document.createElement('tr');
+        tr.innerHTML=`
+          <td>${c.name||'—'}</td>
+          <td>${c.zone||'—'}</td>
+          <td>${c.capacity_l||'—'}</td>
+          <td>${c.status||'—'}</td>
+          <td>${last}</td>
+          <td>${loc}</td>
+          <td>${updated}</td>
+          <td><div style="display:flex;gap:8px">
+              <button class="btn ghost">✏️</button>
+              <button class="btn" style="background:#3b82f6;color:#0b1221">📍 Ver</button>
+          </div></td>`;
+        const [btnEdit, btnView] = tr.querySelectorAll('button');
+        btnEdit.onclick = ()=> openContModal(c);
+        btnView.onclick = ()=>{
+          initMapIfNeeded();
+          const lat = c.location?.lat ?? 14.28;
+          const lng = c.location?.lng ?? -89.875;
+          placeOrMoveMarker(lat, lng);
+          map.setView([lat,lng], 16);
+        };
+        tb.appendChild(tr);
+      });
+    }
+
+    $('cQ').addEventListener('input', filterContainers);
+    $('cEstado').addEventListener('change', filterContainers);
+    $('btnNewCont').addEventListener('click', ()=> openContModal());
+
+    // Modal contenedor
+    function openContModal(c){
+      document.body.classList.add('is-modal-open');
+      $('mContBackdrop').style.display='flex';
+      $('mContTitle').textContent = c ? 'Editar contenedor' : 'Nuevo contenedor';
+      state.selCont = c || null;
+      $('cId').value = c?.id || '';
+      $('cNombre').value = c?.name || '';
+      $('cZona').value = c?.zone || 'Zona Norte';
+      $('cCap').value = c?.capacity_l || '';
+      $('cEstadoEdit').value = c?.status || 'operativo';
+      $('cLat').value = c?.location?.lat ?? '';
+      $('cLng').value = c?.location?.lng ?? '';
+
+      // sincroniza mapa a la ubicación del contenedor (un solo punto)
+      initMapIfNeeded();
+      const lat = (c?.location?.lat ?? null);
+      const lng = (c?.location?.lng ?? null);
+      if(lat!=null && lng!=null){
+        placeOrMoveMarker(Number(lat), Number(lng));
+        map.setView([Number(lat), Number(lng)], 16);
+      }
+    }
+    window.closeContModal = ()=>{ document.body.classList.remove('is-modal-open'); $('mContBackdrop').style.display='none'; state.selCont=null; };
+
+    // Botón: usar punto del mapa → copiar a inputs
+    $('btnUseMapPoint').addEventListener('click', ()=>{
+      if(!state.lastMapPoint){ alert('No hay punto seleccionado en el mapa. Usa “Trazar punto” y haz clic.'); return; }
+      $('cLat').value = Number(state.lastMapPoint.lat).toFixed(6);
+      $('cLng').value = Number(state.lastMapPoint.lng).toFixed(6);
+    });
+
+    window.saveContainer = async ()=>{
+      const name = $('cNombre').value.trim();
+      const zone = $('cZona').value;
+      const capacity_l = Number($('cCap').value)||0;
+      const status = $('cEstadoEdit').value;
+      const latVal = $('cLat').value.trim();
+      const lngVal = $('cLng').value.trim();
+
+      if(!name) return alert('Ingresa un nombre / código.');
+      // location opcional, pero si viene debe ser número
+      const payload = {
+        name, zone, capacity_l, status,
+        updatedAt: serverTimestamp()
+      };
+      if(latVal && lngVal){
+        const lat = Number(latVal), lng = Number(lngVal);
+        if(!isFinite(lat) || !isFinite(lng)) return alert('Lat/Lng inválidos.');
+        payload.location = { lat, lng };
+      } else {
+        payload.location = null; // si vacías, se borra ubicación
+      }
+
+      try{
+        if(state.selCont){
+          await updateDoc(doc(db,'containers', state.selCont.id), payload);
+        } else {
+          payload.createdAt = serverTimestamp();
+          await addDoc(collection(db,'containers'), payload);
+        }
+        closeContModal();
+      }catch(e){ console.error(e); alert('No se pudo guardar.'); }
+    };
+
+    window.deleteContainer = async ()=>{
+      if(!state.selCont) return alert('Selecciona un contenedor.');
+      if(!confirm('¿Eliminar contenedor?')) return;
+      try{ await deleteDoc(doc(db,'containers', state.selCont.id)); closeContModal(); }
+      catch(e){ console.error(e); alert('No se pudo eliminar.'); }
+    };
+
+    window.markEmptied = async ()=>{
+      if(!state.selCont) return alert('Selecciona un contenedor.');
+      try{
+        await updateDoc(doc(db,'containers', state.selCont.id), {
+          lastEmptiedAt: serverTimestamp(),
+          status: 'operativo',
+          updatedAt: serverTimestamp()
+        });
+        closeContModal();
+      }catch(e){ console.error(e); alert('No se pudo actualizar.'); }
+    };
+
+    // Snapshot de contenedores (no dibuja puntos masivos; solo tabla)
+    onSnapshot(query(collection(db,'containers'), orderBy('updatedAt','desc')), (snap)=>{
+      state.conts = snap.docs.map(d=>({id:d.id, ...d.data()}));
+      state.contsFiltered = state.conts.slice();
+      drawContainers(); refreshKPIs();
+    });
+
+    /* ===== Init por defecto: mostrar Contenedores ===== */
+    initMapIfNeeded(); // pestaña activa por defecto es contenedores
+    setTimeout(()=> map && map.invalidateSize(), 50);
+  </script>
+</body>
+</html>

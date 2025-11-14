@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Módulo: Usuarios | Gestión de Residuos Jutiapa</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root{ --bg:#0b1221;--panel:#0f172a;--muted:#94a3b8;--fg:#e5e7eb;--line:#1f2937;--accent:#22c55e;--danger:#ef4444 }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial;
+      background:var(--bg);color:var(--fg);
+      display:grid;grid-template-columns:260px 1fr;grid-template-rows:60px 1fr;min-height:100vh;
+    }
+    /* Sidebar */
+    aside{grid-row:1 / -1;background:#0c1426;border-right:1px solid var(--line);padding:18px;position:sticky;top:0;height:100vh;overflow:auto}
+    .brand{font-weight:800;letter-spacing:.3px;margin-bottom:18px}
+    nav a{display:block;padding:10px 12px;border-radius:10px;color:#cbd5e1;text-decoration:none;margin:4px 0}
+    nav a.active, nav a:hover{background:#13203b}
+
+    /* Header */
+    header{
+      grid-column:2;grid-row:1;
+      display:flex;justify-content:space-between;align-items:center;
+      padding:0 18px;border-bottom:1px solid var(--line);
+      position:sticky;top:0;z-index:10;background:#0b1221;height:60px
+    }
+
+    /* Main */
+    .main{grid-column:2;grid-row:2;padding:8px 18px 18px;min-height:calc(100vh - 60px);overflow:visible}
+
+    /* Cards, table, buttons */
+    .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;margin:0}
+    .toolbar{display:flex;flex-wrap:wrap;gap:8px}
+    input,select{padding:10px 12px;border-radius:10px;border:1px solid #2a374f;background:#0b1221;color:#e5e7eb;outline:none}
+    .btn{background:var(--accent);color:#062c13;border:none;border-radius:10px;padding:10px 12px;font-weight:700;cursor:pointer}
+    .btn.ghost{background:#13203b;color:#cbd5e1}
+    .btn.danger{background:var(--danger);color:#2a0b0b}
+    .btn[disabled]{opacity:.5;cursor:not-allowed}
+    table{width:100%;border-collapse:collapse}
+    th,td{padding:10px;border-bottom:1px solid var(--line);text-align:left;color:#cbd5e1}
+    th{color:#9fb2ce;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+    mark{background:#fde04733;padding:0 .1em;border-radius:.2em}
+    .muted{color:var(--muted)}
+    .pill{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;border:1px solid #224433;background:#0b1b12;color:#8ef5b5;font-size:.8rem}
+
+    /* Modal */
+    .backdrop{position:fixed;inset:0;background:#0009;display:none;align-items:center;justify-content:center;z-index:50}
+    .modal{width:900px;max-width:95vw;background:#0f172a;border:1px solid #1f2937;border-radius:16px;overflow:hidden}
+    .modal header{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line);background:#0d1528}
+    .modal .body{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:14px}
+    .modal .footer{display:flex;justify-content:flex-end;gap:10px;padding:12px 14px;border-top:1px solid var(--line)}
+    .field{display:flex;flex-direction:column;gap:6px}
+    .hint{font-size:.8rem;color:#9fb2ce}
+
+    /* Responsive */
+    @media (max-width: 900px){
+      body{grid-template-columns:1fr}
+      aside{position:static;height:auto;grid-row:auto}
+      header{grid-column:1;grid-row:1}
+      .main{grid-column:1;grid-row:2;min-height:auto}
+      .modal .body{grid-template-columns:1fr}
+    }
+  </style>
+</head>
+<body>
+  <aside>
+    <div class="brand">♻️ Jutiapa Admin</div>
+    <div style="display:flex;align-items:center;gap:10px">
+      <strong id="userName">Usuarios</strong>
+      <span class="pill" id="userRole">Rol</span>
+    </div>
+    <nav id="sideNav">
+      <a class="nav-item" href="dashboard.html">🏠 Inicio</a>
+      <a class="nav-item" href="rutas.html">🚚 Rutas</a>
+      <a class="nav-item" href="recursos.html">🧹 Recolecciones</a>
+      <a class="nav-item" href="clasificacion.html">♻️ Clasificación</a>
+      <a class="nav-item" href="notificaciones.html">🔔 Notificaciones</a>
+      <a class="nav-item" href="users.html">👥 Usuarios</a>
+      <a class="nav-item" href="incidencias.html">📊 Incidencias</a>
+      <a class="nav-item active" href="reportes.html">📈 Reportes</a>
+    </nav>
+  </aside>
+
+  <header>
+    <div class="toolbar">
+      <input id="q" type="text" placeholder="Buscar por correo, nombre, teléfono o zona…" />
+      <select id="fRole">
+        <option value="">Todos los roles</option>
+        <option value="admin">Admin</option>
+        <option value="operador">Operador</option>
+        <option value="usuario">Usuario</option>
+      </select>
+      <select id="fZone">
+        <option value="">Todas las zonas</option>
+        <option>Zona Norte</option>
+        <option>Zona Centro</option>
+        <option>Zona Sur</option>
+      </select>
+      <button class="btn ghost" id="btnClear">Limpiar</button>
+    </div>
+    <div class="toolbar">
+      <button id="btnNew" class="btn" disabled>➕ Nuevo</button>
+      <button id="btnSignOut" class="btn danger">Salir</button>
+    </div>
+  </header>
+
+  <main class="main">
+    <section class="card">
+      <div style="overflow:auto;border:1px solid var(--line);border-radius:12px">
+        <table>
+          <thead>
+            <tr>
+              <th>Correo</th>
+              <th>Nombre</th>
+              <th>Teléfono</th>
+              <th>Rol</th>
+              <th>Zona</th>
+              <th>Notificaciones</th>
+              <th>Actualizado</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="tbody"><tr><td colspan="8" class="muted">Cargando…</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal Crear/Editar -->
+  <div class="backdrop" id="backdrop" onclick="if(event.target.id==='backdrop') closeModal()">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+      <header>
+        <h3 id="mTitle" style="margin:0">Nuevo usuario</h3>
+        <button class="btn ghost" onclick="closeModal()">✕</button>
+      </header>
+      <div class="body">
+        <div class="field"><label>Correo</label><input id="mEmail" type="email" placeholder="tucorreo@ejemplo.com"></div>
+        <div class="field"><label>Nombre</label><input id="mName" type="text" placeholder="Nombre y apellido"></div>
+
+        <!-- Contraseña (solo crear / o actualizar con forceUpdate) -->
+        <div class="field"><label>Contraseña</label>
+          <input id="mPass" type="password" placeholder="Mínimo 6 caracteres">
+          <span class="hint">Para crear sin UID, es obligatoria. Al editar, si la llenas se actualiza en Auth.</span>
+        </div>
+
+        <div class="field"><label>Teléfono</label><input id="mPhone" type="tel" placeholder="+502########"></div>
+        <div class="field"><label>Rol</label>
+          <select id="mRole">
+            <option value="usuario">Usuario</option>
+            <option value="operador">Operador</option>
+            <option value="admin">Admin</option>
+          </select>
+        </div>
+        <div class="field"><label>Dirección</label><input id="mAddress" type="text" placeholder="Barrio / Colonia"></div>
+        <div class="field"><label>Zona</label>
+          <select id="mZone">
+            <option value="">—</option>
+            <option>Zona Norte</option>
+            <option>Zona Centro</option>
+            <option>Zona Sur</option>
+          </select>
+        </div>
+
+        <!-- Campos chofer (opcionales) -->
+        <div class="field"><label>DPI</label><input id="mDpi" type="text" placeholder="1234567890101"></div>
+        <div class="field"><label>No. Licencia</label><input id="mLicNum" type="text" placeholder="ABC123"></div>
+        <div class="field">
+          <label>Tipo Licencia</label>
+          <select id="mLicTipo"><option value="">—</option><option>A</option><option>B</option><option>C</option></select>
+        </div>
+        <div class="field"><label>Vence Licencia</label><input id="mLicVence" type="date"></div>
+
+        <div class="field"><label>UID (opcional)</label>
+          <input id="mUid" type="text" placeholder="Si existe en Auth, coloca su UID">
+          <span class="hint">Si lo llenas, solo crea/mergea Firestore con ese ID (no crea Auth).</span>
+        </div>
+        <div class="field" style="grid-column:1 / -1">
+          <label>Preferencias</label>
+          <div style="display:flex;gap:16px">
+            <label><input type="checkbox" id="mNotifPush" checked> Push</label>
+            <label><input type="checkbox" id="mNotifEmail" checked> Email</label>
+          </div>
+        </div>
+        <input id="mId" type="hidden">
+      </div>
+      <div class="footer">
+        <button class="btn ghost" onclick="closeModal()">Cancelar</button>
+        <button class="btn" id="btnSave">Guardar</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { db, auth, onAuthStateChanged, signOut, inviteUser, /* MODIFICADO: */ inviteUserDev, getUserDoc } from './firebase.js';
+    import {
+      collection, setDoc, updateDoc, deleteDoc, doc, onSnapshot, serverTimestamp, query, orderBy
+    } from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js';
+
+    const state = {
+      users: [],
+      selId: null,
+      adminActive: false,
+      filters: { qTokens:[], role:'', zone:'' }
+    };
+
+    const $ = (id)=> document.getElementById(id);
+
+    // ====== NUEVO: detectar entorno ======
+    const isLocal = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+
+    // ====== Utilidades de texto y fechas ======
+    const norm = (s='') => s.toString().normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase().trim();
+    const onlyDigits = (s='') => (s.match(/\d+/g)||[]).join('');
+    function formatTs(ts){ try{ const d = ts?.toDate?.(); return d ? d.toLocaleString() : '—'; } catch { return '—'; } }
+    function highlight(text='', tokens=[]){
+      if(!text || tokens.length===0) return text || '—';
+      let out = text; tokens.filter(Boolean).sort((a,b)=>b.length-a.length).forEach(t=>{
+        const rx = new RegExp(`(${t})`,'ig'); out = out.replace(rx,'<mark>$1</mark>');
+      }); return out;
+    }
+    function matchesAllTokens(u, tokens){
+      if(tokens.length===0) return true;
+      const fields = [u.displayName||'', (u.displayName||'').split(/\s+/).reverse().join(' '), u.email||'', u.zone||'', u.role||'', onlyDigits(u.phone||'')];
+      return tokens.every(t => fields.some(f => norm(f).includes(t) || onlyDigits(f).includes(t.replace(/\D/g,''))));
+    }
+    function scoreUser(u, tokens){
+      let score = 0; const name = `${u.displayName||''}`.trim(); const parts = name.split(/\s+/);
+      const first = parts[0]||'', last = parts.slice(1).join(' ')||''; const nName = norm(name), nNameRev = norm(`${last} ${first}`.trim());
+      const nEmail = norm(u.email||''), nZone = norm(u.zone||''), nRole = norm(u.role||''); const phone = onlyDigits(u.phone||'');
+      const qFull = tokens.join(' ');
+      if(nName===qFull) score+=8; if(nEmail===qFull) score+=6;
+      tokens.forEach(t=>{ if(nName.startsWith(t)) score+=4; else if(nName.includes(t)) score+=2;
+        if(nNameRev.startsWith(t)) score+=3; else if(nNameRev.includes(t)) score+=1;
+        if(nEmail.startsWith(t)) score+=2; else if(nEmail.includes(t)) score+=1;
+        if(phone.includes(t.replace(/\D/g,''))) score+=1; if(nZone.includes(t)) score+=.8; if(nRole.includes(t)) score+=.5; });
+      return score;
+    }
+
+    // ====== Modal ======
+    function openModal(edit=false){
+      if(!state.adminActive){ alert('Solo administradores activos pueden crear/editar.'); return; }
+      $('backdrop').style.display='flex';
+      $('mTitle').textContent = edit ? 'Editar usuario' : 'Nuevo usuario';
+      $('btnSave').disabled = false;
+    }
+    function closeModal(){ $('backdrop').style.display='none'; clearModal(); state.selId=null; }
+    function clearModal(){
+      ['mEmail','mName','mPass','mPhone','mAddress','mUid','mDpi','mLicNum','mLicTipo','mLicVence'].forEach(id=>$(id).value='');
+      $('mRole').value='usuario'; $('mZone').value=''; $('mNotifPush').checked=true; $('mNotifEmail').checked=true; $('mId').value='';
+    }
+    function dateToInputValue(ts){ try{ const d = ts?.toDate?.() || (ts instanceof Date ? ts : null); if(!d) return ''; const yyyy=d.getFullYear(), mm=String(d.getMonth()+1).padStart(2,'0'), dd=String(d.getDate()).padStart(2,'0'); return `${yyyy}-${mm}-${dd}`; }catch{ return ''; } }
+    function fillModal(u){
+      $('mEmail').value = u.email || ''; $('mName').value = u.displayName || ''; $('mPass').value = '';
+      $('mPhone').value = u.phone || ''; $('mRole').value = u.role || 'usuario'; $('mAddress').value = u.address || '';
+      $('mZone').value = u.zone || ''; $('mNotifPush').checked = !!(u.notif?.push ?? true); $('mNotifEmail').checked = !!(u.notif?.email ?? true);
+      $('mUid').value = u.__uid || ''; $('mId').value = u.id || '';
+      $('mDpi').value = u.driver?.dpi || ''; $('mLicNum').value = u.driver?.licencia?.numero || '';
+      $('mLicTipo').value = u.driver?.licencia?.tipo || ''; $('mLicVence').value = dateToInputValue(u.driver?.licencia?.vence) || '';
+    }
+
+    // ====== Filtros + tabla ======
+    function applyFilters(){
+      state.filters.qTokens = norm($('q').value).split(/\s+/).filter(Boolean);
+      state.filters.role = $('fRole').value;
+      state.filters.zone = $('fZone').value;
+      drawTable();
+    }
+    function drawTable(){
+      const tb = $('tbody'); tb.innerHTML='';
+      const { qTokens, role, zone } = state.filters;
+
+      const rows = state.users
+        .filter(u => (!role || u.role===role) && (!zone || u.zone===zone))
+        .filter(u => matchesAllTokens(u, qTokens))
+        .map(u => ({ u, s: scoreUser(u, qTokens) }))
+        .sort((a,b)=> b.s - a.s)
+        .map(x => x.u);
+
+      if(rows.length===0){ tb.innerHTML='<tr><td colspan="8" class="muted">Sin resultados</td></tr>'; return; }
+
+      rows.forEach(u=>{
+        const tr=document.createElement('tr');
+        tr.innerHTML = `
+          <td>${highlight(u.email||'—', qTokens)}</td>
+          <td>${highlight(u.displayName||'—', qTokens)}</td>
+          <td>${highlight(u.phone||'—', qTokens)}</td>
+          <td>${highlight(u.role||'usuario', qTokens)}</td>
+          <td>${highlight(u.zone||'—', qTokens)}</td>
+          <td>${u.notif?`Push: ${u.notif.push?'✔️':'—'} · Email: ${u.notif.email?'✔️':'—'}`:'—'}</td>
+          <td>${formatTs(u.updatedAt)||'—'}</td>
+          <td>
+            <div style="display:flex;gap:8px">
+              <button class="btn ghost" title="Editar">✏️</button>
+              <button class="btn danger" title="Eliminar">🗑️</button>
+            </div>
+          </td>`;
+        const [btnEdit, btnDel] = tr.querySelectorAll('button');
+        btnEdit.disabled = !state.adminActive; btnDel.disabled = !state.adminActive;
+        btnEdit.onclick = ()=>{ if(!state.adminActive){alert('Solo admin.');return;} state.selId=u.id; openModal(true); fillModal(u); };
+        btnDel.onclick = ()=> removeUser(u.id);
+        tb.appendChild(tr);
+      });
+    }
+
+    // ====== CRUD ======
+    async function saveUser(){
+      if(!auth.currentUser){ alert('Debes iniciar sesión.'); return; }
+      if(!state.adminActive){ alert('Solo administradores activos pueden guardar.'); return; }
+      $('btnSave').disabled = true;
+
+      const email = $('mEmail').value.trim();
+      const displayName = $('mName').value.trim();
+      const password = $('mPass').value; // opcional al editar
+      const phone = $('mPhone').value.trim();
+      const role = $('mRole').value;
+      const address = $('mAddress').value.trim();
+      const zone = $('mZone').value;
+      const uid = $('mUid').value.trim();
+      const notif = { push: $('mNotifPush').checked, email: $('mNotifEmail').checked };
+
+      // chofer
+      const dpi = $('mDpi').value.trim();
+      const licNum = $('mLicNum').value.trim();
+      const licTipo = $('mLicTipo').value;
+      const licVenceVal = $('mLicVence').value;
+      const licVence = licVenceVal ? new Date(licVenceVal) : null;
+
+      if(!email){ alert('El correo es obligatorio.'); $('btnSave').disabled = false; return; }
+      if(!state.selId && !uid && (!password || password.length < 6)){
+        alert('Para crear en Auth, ingresa una contraseña (mín. 6).'); $('btnSave').disabled = false; return;
+      }
+
+      const profile = {
+        email, displayName, phone, role, address, zone, notif,
+        status:'activo', active:true,
+        driver: { dpi: dpi || null, licencia:{ numero: licNum || null, tipo: licTipo || null, vence: licVence || null } }
+      };
+
+      try{
+        if(state.selId){
+          // Editar documento en Firestore
+          await updateDoc(doc(db,'users', state.selId), { ...profile, updatedAt: serverTimestamp() });
+
+          // MODIFICADO: si hay nueva contraseña, actualizarla en Auth usando la función según entorno
+          if(password && password.length >= 6){
+            const fn = isLocal ? inviteUserDev : inviteUser;
+            const res = await fn({ email, password, profile, role, forceUpdate: true });
+            console.log(`inviteUser (${isLocal?'local/dev':'callable'} - forceUpdate):`, res);
+          }
+        } else if(uid){
+          // Crear solo Firestore con UID específico (no crea Auth)
+          await setDoc(doc(db,'users', uid), { ...profile, createdAt: serverTimestamp(), updatedAt: serverTimestamp() }, { merge:true });
+        } else {
+          // MODIFICADO: crear en Auth + Firestore usando la función según entorno
+          const fn = isLocal ? inviteUserDev : inviteUser;
+          const res = await fn({ email, password, profile, role });
+          console.log(`inviteUser (${isLocal?'local/dev':'callable'}):`, res);
+        }
+        closeModal();
+      } catch(e){
+        console.error(e);
+        const code = e?.code || '';
+        let msg = 'No se pudo guardar.';
+        if(code.includes('permission-denied')) msg = 'Permiso denegado (solo admin activo).';
+        if(code.includes('invalid-argument')) msg = 'Datos inválidos al crear/actualizar.';
+        alert(msg);
+      } finally {
+        $('btnSave').disabled = false;
+      }
+    }
+
+    async function removeUser(id){
+      if(!state.adminActive){ alert('Solo administradores activos pueden eliminar.'); return; }
+      if(!confirm('¿Eliminar este usuario?')) return;
+      try{ await deleteDoc(doc(db,'users', id)); }catch(e){ console.error(e); alert('No se pudo eliminar.'); }
+    }
+
+    // ====== Eventos UI ======
+    const debounce = (fn,ms=150)=>{ let t; return (...args)=>{ clearTimeout(t); t=setTimeout(()=>fn(...args),ms); }; };
+    $('btnNew').addEventListener('click', ()=>{ if(!state.adminActive){alert('Solo admin.');return;} state.selId=null; clearModal(); openModal(false); });
+    $('btnClear').addEventListener('click', ()=>{ $('q').value=''; $('fRole').value=''; $('fZone').value=''; applyFilters(); });
+    $('q').addEventListener('input', debounce(applyFilters, 150));
+    $('fRole').addEventListener('change', applyFilters);
+    $('fZone').addEventListener('change', applyFilters);
+    $('btnSignOut').addEventListener('click', ()=> signOut(auth));
+    $('btnSave').addEventListener('click', saveUser);
+
+    // ====== Datos + sesión ======
+    onAuthStateChanged(auth, async (user)=>{
+      if(!user){
+        $('tbody').innerHTML = '<tr><td colspan="8" class="muted">Inicia sesión para ver usuarios.</td></tr>';
+        state.adminActive = false; $('btnNew').disabled = true; return;
+      }
+
+      // Cargar perfil propio y reflejar nombre/rol
+      const me = await getUserDoc(user.uid);
+      document.getElementById('userName').textContent = me?.displayName || user.email || 'Usuario';
+      document.getElementById('userRole').textContent = me?.role || '—';
+
+      // Solo admin activo puede gestionar
+      state.adminActive = (me?.role === 'admin') && (me?.active === true || me?.status === 'activo');
+      $('btnNew').disabled = !state.adminActive;
+
+      // Suscribir a la lista de usuarios
+      const qRef = query(collection(db,'users'), orderBy('updatedAt','desc'));
+      onSnapshot(qRef, (snap)=>{
+        state.users = snap.docs.map(d => ({ id:d.id, __uid:d.id, ...d.data() }));
+        drawTable();
+      });
+    });
+
+    // Exponer por si lo necesitas desde consola
+    window.saveUser = saveUser;
+    window.closeModal = closeModal;
+  </script>
+</body>
+</html>
+
+

@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Dashboard | Gestión de Residuos</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+
+<style>
+  :root{
+    --bg:#0b1221; --panel:#0f172a; --muted:#94a3b8; --fg:#e5e7eb; --line:#1f2937; --accent:#22c55e;
+    /* extras del menú moderno */
+    --brand:#4f8cff; --brand-2:#22c55e; --shadow:0 10px 30px rgba(0,0,0,.35);
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;font-family:Inter,system-ui;background:var(--bg);color:var(--fg);
+    display:grid;grid-template-columns:260px 1fr;min-height:100vh
+  }
+
+  /* ===== Lateral con estilo moderno ===== */
+  aside{
+    background: linear-gradient(180deg, #121622, #0f121b 50%, #0f1115);
+    border-right:1px solid var(--line);
+    padding:20px 16px;
+    position:sticky; top:0; height:100vh;
+  }
+  .logo{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.3px}
+  .logo i{
+    width:32px;height:32px;display:inline-grid;place-items:center;border-radius:10px;
+    background:linear-gradient(135deg, var(--brand), #7aa7ff); box-shadow:var(--shadow);
+  }
+  .tag{
+    display:inline-block;padding:4px 8px;border-radius:999px;background:#122035;
+    color:#9fc1ff;border:1px solid #23334d;font-size:.75rem;
+  }
+  .pill{
+    display:inline-block;padding:4px 8px;border-radius:999px;background:#122035;
+    color:#b9ccff;border:1px solid #23334d;font-size:.75rem;
+  }
+
+  nav{margin-top:26px;display:flex;flex-direction:column;gap:8px}
+  .nav-item{
+    display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;
+    color:var(--muted);text-decoration:none;border:1px solid transparent;
+  }
+  .nav-item:hover{background:#121623;color:#ffffff;border-color:#1a2333}
+  .nav-item.active{background:#172033;color:#ffffff;border-color:#20304a}
+
+  .aside-foot{margin-top:auto;font-size:.85rem;color:var(--muted);opacity:.9}
+
+  /* ===== CONTENIDO PRINCIPAL ===== */
+  .main{grid-column:2;padding:18px;display:grid;gap:16px}
+
+  /* Tarjetas y KPIs */
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px}
+  .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+  .kpi .value{font-size:28px;font-weight:800}
+  .kpi .label{color:var(--muted);font-size:13px}
+  .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+
+  /* Tablas */
+  table{width:100%;border-collapse:collapse}
+  th,td{padding:10px;border-bottom:1px solid var(--line);text-align:left;color:#cbd5e1}
+  th{color:#9fb2ce;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+
+  /* Botones e inputs */
+  .btn{background:var(--accent);color:#062c13;border:none;border-radius:10px;padding:10px 12px;font-weight:700;cursor:pointer}
+  .btn-danger{background:#ef4444;color:#2a0b0b}
+  .empty{font-size:13px;color:#9fb2ce}
+  .toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .input{background:#0c1426;border:1px solid var(--line);color:#e5e7eb;border-radius:10px;padding:8px 10px;min-width:220px}
+
+  /* Resumen del día como tarjeta */
+  .summary{display:flex;justify-content:space-between;align-items:center;gap:12px}
+  .summary-title{margin:0;font-size:18px;font-weight:700}
+  .summary-actions{display:flex;gap:8px;flex-wrap:wrap}
+
+  /* Responsive simple */
+  @media (max-width: 1100px){
+    .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .grid-2{grid-template-columns:1fr}
+  }
+  @media (max-width: 800px){
+    body{grid-template-columns:1fr}
+    aside{position:sticky;top:0;height:auto}
+  }
+</style>
+</head>
+<body>
+  <aside>
+    <!-- Logo + institución -->
+    <div class="logo">
+      <i>♻️</i>
+      <div>
+        Gestión Residuos<br>
+        <span class="tag">Municipalidad de Jutiapa</span>
+      </div>
+    </div>
+
+    <!-- Usuario actual -->
+    <div style="display:flex;align-items:center;gap:10px;margin-top:12px">
+      <strong id="userName">Usuarios</strong>
+      <span class="pill" id="userRole">Rol</span>
+    </div>
+
+    <!-- Menú -->
+    <nav id="sideNav">
+      <a class="nav-item" href="dashboard.html">🏠 Inicio</a>
+      <a class="nav-item" href="rutas.html">🚚 Rutas</a>
+      <a class="nav-item" href="recursos.html">🧹 Recolecciones</a>
+      <a class="nav-item" href="clasificacion.html">♻️ Clasificación</a>
+      <a class="nav-item" href="notificaciones.html">🔔 Notificaciones</a>
+      <a class="nav-item" href="users.html">👥 Usuarios</a>
+      <a class="nav-item" href="incidencias.html">📊 Incidencias</a>
+      <a class="nav-item active" href="reportes.html">📈 Reportes</a>
+    </nav>
+
+    <div class="aside-foot">
+      <p>Versión 0.7 • Dashboard</p>
+      <p>Estado: <span class="tag">Chart.js + Firestore</span></p>
+    </div>
+  </aside>
+
+  <main id="view-inicio" class="main">
+    <!-- TARJETA: Resumen del día -->
+    <section class="card summary">
+      <h2 class="summary-title">Resumen del día</h2>
+      <div class="summary-actions">
+        <button id="sendNotice" class="btn">Enviar aviso</button>
+        <button id="logout" class="btn btn-danger">Salir</button>
+      </div>
+    </section>
+
+    <!-- KPIs -->
+    <section class="kpis">
+      <div class="card kpi"><div class="value" id="kpi-collect">--%</div><div class="label">Cumplimiento recolección (hoy)</div></div>
+      <div class="card kpi"><div class="value" id="kpi-sep">--%</div><div class="label">Índice de separación (7d)</div></div>
+      <div class="card kpi"><div class="value" id="kpi-issues">--</div><div class="label">No conformidades (hoy)</div></div>
+      <div class="card kpi"><div class="value" id="kpi-push">--</div><div class="label">Notificaciones entregadas (24h)</div></div>
+    </section>
+
+    <!-- Gráficas -->
+    <section class="grid-2">
+      <div class="card">
+        <h3>Mix de clasificación (7 días)</h3>
+        <canvas id="donut"></canvas>
+        <div id="donut-empty" class="empty" style="display:none">Sin datos de “pickups”.</div>
+      </div>
+      <div class="card">
+        <h3>Participación (usuarios activos)</h3>
+        <canvas id="line"></canvas>
+        <div id="line-empty" class="empty" style="display:none">Sin actividad en los últimos 7 días.</div>
+      </div>
+    </section>
+
+    <!-- Alertas recientes -->
+    <section class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <h3 style="margin:0">Alertas recientes</h3>
+        <button class="btn" id="refresh">Actualizar</button>
+      </div>
+      <table>
+        <thead><tr><th>Fecha</th><th>Título</th><th>Audiencia</th><th>Estado</th></tr></thead>
+        <tbody id="alertsBody"><tr><td colspan="4">Cargando…</td></tr></tbody>
+      </table>
+    </section>
+
+    <!-- Usuarios registrados -->
+    <section class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <h3 style="margin:0">Usuarios registrados</h3>
+        <div class="toolbar">
+          <input id="usersSearch" class="input" type="search" placeholder="Buscar por nombre o correo">
+          <button class="btn" id="reloadUsers">Recargar</button>
+        </div>
+      </div>
+      <table>
+        <thead>
+          <tr><th>Nombre</th><th>Correo</th><th>Rol</th><th>Creado</th></tr>
+        </thead>
+        <tbody id="usersBody"><tr><td colspan="4">Cargando…</td></tr></tbody>
+      </table>
+      <div class="empty" id="usersEmpty" style="display:none">Sin usuarios.</div>
+    </section>
+  </main>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script type="module">
+  import { guardAuth, auth, signOut, db, onAuthStateChanged, getUserDoc } from './firebase.js';
+  import {
+    collection, query, orderBy, limit, getDocs, where, Timestamp
+  } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
+
+  // ——— Sesión ———
+  await guardAuth('./index.html');
+  document.getElementById('logout').addEventListener('click', ()=> signOut(auth));
+
+  // ——— Fechas ———
+  const now = new Date();
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0,0,0);
+  const endOfToday   = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23,59,59,999);
+  const last7Start   = new Date(now.getFullYear(), now.getMonth(), now.getDate()-6, 0,0,0);
+  const last24h      = new Date(now.getTime() - 24*60*60*1000);
+
+  const dayCodes = ['D','L','M','X','J','V','S']; // getDay():0..6
+  const todayCode = dayCodes[now.getDay()];
+  const toTS = d => Timestamp.fromDate(d);
+  const pct = (num, den) => den > 0 ? Math.round((num/den)*100)+'%' : '--%';
+
+  // ——— KPIs ———
+  async function kpiCollectToday(){
+    try{
+      const q = query(collection(db,'rutas'), where('days','array-contains', todayCode));
+      const snap = await getDocs(q);
+      let total = 0, ok = 0;
+      const success = new Set(['ok','completada','hecha','operativo']);
+      snap.forEach(d=>{
+        total++;
+        const s = (d.data().estado||'').toLowerCase();
+        if (success.has(s)) ok++;
+      });
+      document.getElementById('kpi-collect').textContent = pct(ok, total);
+    }catch(e){
+      console.warn('KPI Collect error:', e.message);
+      document.getElementById('kpi-collect').textContent = '--%';
+    }
+  }
+
+  async function kpiSeparation7d(){
+    try{
+      const q = query(collection(db,'pickups'), where('date','>=', toTS(last7Start)));
+      const snap = await getDocs(q);
+      let org=0, rec=0, nrec=0;
+      snap.forEach(d=>{
+        const b = d.data().bags || {};
+        org  += Number(b.organic||0);
+        rec  += Number(b.recyclable||0);
+        nrec += Number(b.nonRecyclable||0);
+      });
+      const tot = org+rec+nrec;
+      document.getElementById('kpi-sep').textContent = tot>0 ? Math.round(((org+rec)/tot)*100)+'%' : '--%';
+      updateDonut(org, rec, nrec);
+    }catch(e){
+      console.warn('KPI Separation error:', e.message);
+      document.getElementById('kpi-sep').textContent = '--%';
+      updateDonut(0,0,0);
+    }
+  }
+
+  async function kpiIssuesToday(){
+    try{
+      const q = query(collection(db,'issues'),
+        where('date','>=', toTS(startOfToday)),
+        where('date','<=', toTS(endOfToday)));
+      const snap = await getDocs(q);
+      document.getElementById('kpi-issues').textContent = snap.size || '0';
+    }catch(e){
+      console.warn('KPI Issues error:', e.message);
+      document.getElementById('kpi-issues').textContent = '0';
+    }
+  }
+
+  async function kpiPush24h(){
+    try{
+      const q = query(collection(db,'notifications'), where('sentAt','>=', toTS(last24h)));
+      const snap = await getDocs(q);
+      let delivered = 0;
+      snap.forEach(d=>{
+        const n = d.data();
+        if (typeof n.deliveredCount === 'number') delivered += n.deliveredCount;
+        else if ((n.status||'').toLowerCase() === 'delivered') delivered += 1;
+      });
+      document.getElementById('kpi-push').textContent = delivered || (snap.size || 0);
+    }catch(e){
+      console.warn('KPI Push error:', e.message);
+      document.getElementById('kpi-push').textContent = '0';
+    }
+  }
+
+  async function loadKpis(){
+    await Promise.all([kpiCollectToday(), kpiSeparation7d(), kpiIssuesToday(), kpiPush24h()]);
+  }
+
+  // ——— Gráficas ———
+  const donutChart = new Chart(document.getElementById('donut'), {
+    type: 'doughnut',
+    data: { labels:['Orgánico','Reciclable','No reciclable'], datasets:[{ data:[0,0,0] }] },
+    options:{ responsive:true, plugins:{ legend:{labels:{color:'#cbd5e1'}} } }
+  });
+  function updateDonut(org, rec, nrec){
+    const empty = (org+rec+nrec)===0;
+    document.getElementById('donut-empty').style.display = empty ? 'block':'none';
+    donutChart.data.datasets[0].data = [org, rec, nrec];
+    donutChart.update();
+  }
+
+  const labels7 = Array.from({length:7},(_,i)=>{
+    const d = new Date(last7Start.getFullYear(), last7Start.getMonth(), last7Start.getDate()+i);
+    return d.toLocaleDateString('es-ES',{weekday:'short'});
+  });
+  const lineChart = new Chart(document.getElementById('line'), {
+    type: 'line',
+    data: { labels: labels7, datasets:[{ label:'Activos', data:[0,0,0,0,0,0,0], tension:.3 }] },
+    options:{ responsive:true, plugins:{ legend:{labels:{color:'#cbd5e1'}} },
+      scales:{ x:{ ticks:{ color:'#9fb2ce' }, grid:{ color:'#1f2937' } },
+               y:{ ticks:{ color:'#9fb2ce' }, grid:{ color:'#1f2937' } } }
+    }
+  });
+  async function loadActiveUsers7d(){
+    try{
+      const q = query(collection(db,'users'), where('updatedAt','>=', toTS(last7Start)));
+      const snap = await getDocs(q);
+      const buckets = new Array(7).fill(0);
+      snap.forEach(d=>{
+        const ts = d.data().updatedAt;
+        if (ts?.toDate){
+          const dd = ts.toDate();
+          const idx = Math.max(0, Math.min(6, Math.floor((dd - last7Start)/(24*60*60*1000))));
+          buckets[idx] += 1;
+        }
+      });
+      const empty = buckets.reduce((a,b)=>a+b,0)===0;
+      document.getElementById('line-empty').style.display = empty ? 'block':'none';
+      lineChart.data.datasets[0].data = buckets;
+      lineChart.update();
+    }catch(e){
+      console.warn('Active users line error:', e.message);
+      document.getElementById('line-empty').style.display = 'block';
+    }
+  }
+
+  // ——— Tabla de alertas ———
+  async function loadAlerts(){
+    const tbody = document.getElementById('alertsBody');
+    tbody.innerHTML = '<tr><td colspan="4">Cargando…</td></tr>';
+    try{
+      const q = query(collection(db,'notifications'), orderBy('sentAt','desc'), limit(10));
+      const snap = await getDocs(q);
+      if (snap.empty){ tbody.innerHTML = '<tr><td colspan="4">Sin datos</td></tr>'; return; }
+      tbody.innerHTML = '';
+      snap.forEach(doc=>{
+        const n = doc.data();
+        const date = n.sentAt?.toDate?.() ? n.sentAt.toDate().toLocaleString('es-ES') : '—';
+        const audience = Array.isArray(n.audience?.zoneIds) ? `${n.audience.zoneIds.length} zonas` : '—';
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${date}</td><td>${n.title||'—'}</td><td>${audience}</td><td>${n.status||'—'}</td>`;
+        tbody.appendChild(tr);
+      });
+    }catch(e){
+      console.warn('Alerts table error:', e.message);
+      tbody.innerHTML = '<tr><td colspan="4">Error al cargar</td></tr>';
+    }
+  }
+
+  // ——— Usuarios ———
+  let lastUsersSnapshot = [];
+  async function loadUsers(limitRows = 50){
+    const tbody = document.getElementById('usersBody');
+    const emptyMsg = document.getElementById('usersEmpty');
+    tbody.innerHTML = '<tr><td colspan="4">Cargando…</td></tr>';
+    emptyMsg.style.display = 'none';
+    try{
+      let snap;
+      try{
+        snap = await getDocs(query(collection(db,'users'), orderBy('createdAt','desc'), limit(limitRows)));
+      }catch(_e){
+        snap = await getDocs(query(collection(db,'users'), orderBy('displayName'), limit(limitRows)));
+      }
+      if (snap.empty){ tbody.innerHTML = ''; emptyMsg.style.display = 'block'; lastUsersSnapshot = []; return; }
+
+      tbody.innerHTML = '';
+      lastUsersSnapshot = [];
+      snap.forEach(doc=>{
+        const u = doc.data();
+        lastUsersSnapshot.push(u);
+        const created = u.createdAt?.toDate?.() ? u.createdAt.toDate().toLocaleString('es-ES') : '—';
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${u.displayName || '—'}</td>
+          <td>${u.email || '—'}</td>
+          <td>${u.role || '—'}</td>
+          <td>${created}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }catch(e){
+      console.warn('Users table error:', e.message);
+      tbody.innerHTML = '<tr><td colspan="4">Error al cargar</td></tr>';
+    }
+  }
+
+  function filterUsersRows(term){
+    const tbody = document.getElementById('usersBody');
+    const emptyMsg = document.getElementById('usersEmpty');
+    term = (term||'').toLowerCase().trim();
+    if (!lastUsersSnapshot.length){ emptyMsg.style.display = 'block'; tbody.innerHTML=''; return; }
+    const rows = lastUsersSnapshot.filter(u=>{
+      const name = (u.displayName||'').toLowerCase();
+      const mail = (u.email||'').toLowerCase();
+      return !term || name.includes(term) || mail.includes(term);
+    });
+    tbody.innerHTML = '';
+    if (!rows.length){ emptyMsg.style.display = 'block'; return; }
+    emptyMsg.style.display = 'none';
+    rows.forEach(u=>{
+      const created = u.createdAt?.toDate?.() ? u.createdAt.toDate().toLocaleString('es-ES') : '—';
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${u.displayName || '—'}</td>
+        <td>${u.email || '—'}</td>
+        <td>${u.role || '—'}</td>
+        <td>${created}</td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+
+  // ——— Acciones ———
+  document.getElementById('refresh').addEventListener('click', ()=>{ loadKpis(); loadActiveUsers7d(); loadAlerts(); loadUsers(); });
+  document.getElementById('reloadUsers').addEventListener('click', ()=> loadUsers());
+  document.getElementById('usersSearch').addEventListener('input', (e)=> filterUsersRows(e.target.value));
+  document.getElementById('sendNotice').addEventListener('click', ()=> alert('Aquí abrirá el formulario de campaña (pendiente).'));
+
+  // ——— Header lateral: usuario y rol ———
+  onAuthStateChanged(auth, async (user) => {
+    if (user) {
+      try{
+        const udoc = await getUserDoc(user.uid);
+        document.getElementById('userName').textContent = udoc?.displayName || user.email || 'Usuario';
+        document.getElementById('userRole').textContent = udoc?.role || '—';
+      }catch(e){
+        console.warn('Header user error:', e.message);
+      }
+    }
+  });
+
+  // ——— Inicialización ———
+  loadKpis();
+  loadActiveUsers7d();
+  loadAlerts();
+  loadUsers();
+</script>
+</body>
+</html>

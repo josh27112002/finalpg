@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Módulo: Incidencias | Gestión de Residuos Jutiapa</title>
+  <link rel="icon" href="data:,">
+
+  <!-- Fuente -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+  <style>
+    :root {
+      --bg: #0f1115; --panel: #161a22; --muted: #8b94a7; --txt: #e6ecff;
+      --brand: #4f8cff; --brand-2: #22c55e; --warn: #f59e0b; --danger: #ef4444;
+      --line: #222735; --chip: #1e2430; --radius: 16px; --shadow: 0 10px 30px rgba(0,0,0,.35);
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0; font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, 'Helvetica Neue', Arial;
+      background: radial-gradient(1200px 800px at 10% -10%, rgba(79,140,255,.06), transparent),
+                  radial-gradient(1000px 600px at 110% 0%, rgba(34,197,94,.05), transparent), var(--bg);
+      color: var(--txt);
+    }
+
+    .layout { display: grid; grid-template-columns: 260px 1fr; min-height: 100vh; }
+
+    /* Sidebar */
+    aside {
+      background: linear-gradient(180deg, #121622, #0f121b 50%, #0f1115);
+      border-right: 1px solid #1b2331;
+      padding: 20px 16px; position: sticky; top: 0; height: 100vh;
+    }
+    .logo { display:flex; align-items:center; gap:10px; font-weight:700; letter-spacing:.3px; }
+    .logo i { width:32px; height:32px; display:inline-grid; place-items:center; border-radius:10px; background:linear-gradient(135deg, var(--brand), #7aa7ff); box-shadow: var(--shadow); }
+    .tag { display:inline-block; padding:4px 8px; border-radius:999px; background:#122035; color:#9fc1ff; border:1px solid #23334d; font-size:.75rem; }
+    .pill { display:inline-block; padding:4px 8px; border-radius:999px; background:#122035; color:#b9ccff; border:1px solid #23334d; font-size:.75rem; }
+
+    nav { margin-top: 26px; display:flex; flex-direction:column; gap:8px; }
+    .nav-item { display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:12px; color:var(--muted); text-decoration:none; border:1px solid transparent; }
+    .nav-item:hover { background: #121623; color: var(--txt); border-color: #1a2333; }
+    .nav-item.active { background: #172033; color: var(--txt); border-color: #20304a; }
+
+    .aside-foot { margin-top:auto; font-size:.85rem; color: var(--muted); opacity:.9; }
+
+    header { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:16px 22px; border-bottom:1px solid var(--line); position:sticky; top:0; background:rgba(15,17,21,.75); backdrop-filter: blur(6px); z-index:5; }
+    .search { flex:1; display:flex; gap:10px; }
+    .search input, .toolbar select, .toolbar input[type="date"] {
+      padding:12px 14px; background:#0e1422; border:1px solid #1a2333; color:#fff; border-radius:12px; outline:none;
+    }
+    .search input::placeholder{ color:#71809c; }
+    .btn { padding:10px 14px; border:1px solid #23334d; background:#132034; color:#fff; border-radius:12px; cursor:pointer; }
+    .btn:hover{ background:#182a47; }
+    .btn.primary{ background: linear-gradient(135deg, var(--brand), #6ea0ff); border-color:#2a4a88; color:#061128; font-weight:600; }
+    .btn.ghost{ background:#111826; }
+    .btn[disabled]{ opacity:.5; cursor:not-allowed; }
+
+    main { padding:22px; }
+    .grid { display:grid; grid-template-columns: 1.4fr .9fr; gap:22px; align-items:start; }
+
+    .card { background: linear-gradient(180deg, #151a24, #10151f); border:1px solid #1b2331; border-radius: var(--radius); box-shadow: var(--shadow); }
+    .card .head { display:flex; align-items:center; justify-content:space-between; padding:16px 16px 0 16px; }
+    .card .body { padding:16px; }
+
+    .toolbar { display:flex; flex-wrap:wrap; gap:10px; margin-top:12px; align-items:center; }
+
+    table { width:100%; border-collapse: collapse; }
+    th, td { text-align:left; padding:10px 10px; border-bottom:1px solid #1a2333; font-size:.9rem; }
+    th { font-size:.8rem; color:#9fb0d4; font-weight:600; letter-spacing:.3px; }
+    tr:hover td { background:#111828; }
+
+    .status { padding:6px 10px; border-radius:999px; font-size:.75rem; border:1px solid; display:inline-flex; align-items:center; gap:6px; }
+    .status.pendiente { background: rgba(245,158,11,.12); color:#fcd34d; border-color:#3d2f16; }
+    .status.resuelta { background: rgba(34,197,94,.12); color:#86efac; border-color:#1d3a28; }
+
+    .map { height: 280px; border-radius:14px; border:1px solid #1b2331; overflow:hidden; position:relative; }
+    .map-caption { position:absolute; left:10px; bottom:10px; background:rgba(0,0,0,.45); padding:6px 10px; border-radius:10px; font-size:.9rem; }
+
+    .kpi { display:grid; grid-template-columns: repeat(4,1fr); gap:10px; margin-top:12px; }
+    .kpi .item { background:#121a2a; border:1px solid #1c2741; border-radius:12px; padding:10px; }
+    .kpi .item .label { color:#7f8fb1; font-size:.8rem; }
+    .kpi .item .value { font-weight:700; font-size:1.2rem; margin-top:4px; }
+    .kpi .item .hint { color:#959fbe; font-size:.75rem; margin-top:4px; }
+
+    .muted { color: var(--muted); }
+
+    .detail-grid { display:grid; grid-template-columns: 1fr; gap:10px; font-size:.9rem; }
+    .detail-grid b { color:#c9d4ff; }
+    .detail-photo { margin-top:8px; }
+    .detail-photo img { max-width:100%; border-radius:10px; border:1px solid #1b2331; display:block; }
+
+    .helper { color:#8aa0d0; font-size:.78rem; margin-top:4px; }
+
+    @media (max-width: 1100px) {
+      .grid { grid-template-columns: 1fr; }
+      aside { position: static; height:auto; }
+    }
+    @media (max-width: 640px) {
+      header { flex-wrap:wrap; }
+      .kpi { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+<div class="layout">
+  <aside>
+    <div class="logo">
+      <i>♻️</i>
+      <div>
+        Gestión Residuos<br>
+        <span class="tag">Municipalidad de Jutiapa</span>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;margin-top:12px">
+      <strong id="userName">Usuarios</strong>
+      <span class="pill" id="userRole">Rol</span>
+    </div>
+    <nav id="sideNav">
+      <a class="nav-item" href="dashboard.html">🏠 Inicio</a>
+      <a class="nav-item" href="rutas.html">🚚 Rutas</a>
+      <a class="nav-item" href="recursos.html">🧹 Recolecciones</a>
+      <a class="nav-item" href="clasificacion.html">♻️ Clasificación</a>
+      <a class="nav-item" href="notificaciones.html">🔔 Notificaciones</a>
+      <a class="nav-item" href="users.html">👥 Usuarios</a>
+      <a class="nav-item" href="incidencias.html">📊 Incidencias</a>
+      <a class="nav-item active" href="reportes.html">📈 Reportes</a>
+    <div class="aside-foot">
+      <p>Versión 0.7 • Módulo Incidencias</p>
+      <p>Estado: <span class="tag">Leaflet + Firestore</span></p>
+    </div>
+  </aside>
+
+  <div>
+    <header>
+      <div class="search">
+        <input id="q" type="text" placeholder="Buscar por chofer, ruta, tipo o descripción…" oninput="applyFilters()" />
+        <div class="toolbar">
+          <select id="fFechaPreset" onchange="applyFilters()">
+            <option value="hoy">Hoy</option>
+            <option value="7d">Últimos 7 días</option>
+            <option value="30d">Últimos 30 días</option>
+            <option value="rango">Rango</option>
+            <option value="todo">Todo</option>
+          </select>
+          <input id="fDesde" type="date" onchange="applyFilters()" />
+          <input id="fHasta" type="date" onchange="applyFilters()" />
+
+          <select id="fDriver" onchange="applyFilters()">
+            <option value="">Todos los choferes</option>
+          </select>
+          <select id="fRuta" onchange="applyFilters()">
+            <option value="">Todas las rutas</option>
+          </select>
+          <select id="fTipo" onchange="applyFilters()">
+            <option value="">Todos los tipos</option>
+          </select>
+          <select id="fEstado" onchange="applyFilters()">
+            <option value="">Todos los estados</option>
+            <option value="pendiente">Pendiente</option>
+            <option value="resuelta">Resuelta</option>
+          </select>
+        </div>
+        <button class="btn" onclick="clearFilters()">Limpiar</button>
+      </div>
+    </header>
+
+    <main>
+      <div class="grid">
+        <!-- LISTA + KPIs -->
+        <section class="card">
+          <div class="head">
+            <h3>Incidencias registradas</h3>
+          </div>
+          <div class="body">
+            <div class="kpi">
+              <div class="item">
+                <div class="label">Total en el periodo</div>
+                <div class="value" id="kTotal">0</div>
+                <div class="hint" id="kTotalHint">—</div>
+              </div>
+              <div class="item">
+                <div class="label">Pendientes</div>
+                <div class="value" id="kPend">0</div>
+                <div class="hint" id="kPendHint">—</div>
+              </div>
+              <div class="item">
+                <div class="label">Resueltas</div>
+                <div class="value" id="kRes">0</div>
+                <div class="hint" id="kResHint">—</div>
+              </div>
+              <div class="item">
+                <div class="label">Chofer con más incidencias</div>
+                <div class="value" id="kTopDriver">—</div>
+                <div class="hint" id="kTopDriverHint">—</div>
+              </div>
+            </div>
+
+            <div style="overflow:auto; margin-top:12px; border:1px solid #1a2333; border-radius:12px;">
+              <table id="tbl">
+                <thead>
+                  <tr>
+                    <th>Fecha</th>
+                    <th>Chofer</th>
+                    <th>Ruta</th>
+                    <th>Tipo</th>
+                    <th>Estado</th>
+                    <th>Zona</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- MAPA + DETALLE -->
+        <aside class="card">
+          <div class="head"><h3>Detalle de incidencia</h3></div>
+          <div class="body">
+            <div class="map" id="map">
+              <div class="map-caption" id="mapCaption">Selecciona una incidencia para ver su ubicación.</div>
+            </div>
+            <div class="helper" id="mapInfo"></div>
+
+            <div style="margin-top:12px;" class="detail-grid">
+              <div><b>Fecha:</b> <span id="dFecha">—</span></div>
+              <div><b>Chofer:</b> <span id="dChofer">—</span></div>
+              <div><b>Ruta:</b> <span id="dRuta">—</span></div>
+              <div><b>Zona:</b> <span id="dZona">—</span></div>
+              <div><b>Tipo:</b> <span id="dTipo">—</span></div>
+              <div><b>Estado:</b> <span id="dEstado">—</span></div>
+              <div style="grid-column:1 / -1;">
+                <b>Descripción:</b>
+                <div id="dDescripcion" class="helper">—</div>
+              </div>
+            </div>
+
+            <div class="detail-photo" id="photoBlock" style="display:none;">
+              <div class="helper">Evidencia fotográfica:</div>
+              <a id="dFotoLink" href="#" target="_blank" rel="noopener">
+                <img id="dFoto" src="" alt="Foto de incidencia">
+              </a>
+            </div>
+
+            <div style="margin-top:10px; display:flex; gap:8px; justify-content:flex-end;">
+              <button class="btn ghost" id="btnToggleEstado" onclick="toggleEstadoIncident()" disabled>Cambiar estado</button>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- Leaflet JS -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<!-- App -->
+<script type="module">
+  import { db, auth, onAuthStateChanged, getUserDoc } from './firebase.js';
+  import {
+    collection, doc, onSnapshot, query, where, orderBy, getDocs, updateDoc, serverTimestamp
+  } from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js';
+
+  const state = {
+    incidents: [],
+    filters: {
+      q: '',
+      fechaPreset: 'hoy',
+      desde: null,
+      hasta: null,
+      driver: '',
+      ruta: '',
+      tipo: '',
+      estado: ''
+    },
+    driversMap: new Map(), // uid -> { uid, displayName, email }
+    driversList: [],
+    routesMap: new Map(),  // rutaId -> { id, nombre, zona, ... }
+    routesList: [],
+    authed: false,
+    adminActive: false,
+    selectedId: null
+  };
+
+  const $ = (id) => document.getElementById(id);
+  const norm = (s = '') => s.toString().toLowerCase().trim();
+
+  function formatTs(ts){
+    try {
+      const d = ts?.toDate?.();
+      return d ? d.toLocaleString() : '—';
+    } catch { return '—'; }
+  }
+
+  // Unifica el campo de fecha: soporta tanto "fecha" como "createdAt"
+  function getIncTimestamp(inc){
+    return inc.fecha || inc.createdAt || null;
+  }
+
+  function parseDateInput(value){
+    if(!value) return null;
+    const [y,m,d] = value.split('-').map(Number);
+    if(!y || !m || !d) return null;
+    return new Date(y, m-1, d, 0, 0, 0);
+  }
+
+  function startOfDay(d){ const x = new Date(d); x.setHours(0,0,0,0); return x; }
+  function endOfDay(d){ const x = new Date(d); x.setHours(23,59,59,999); return x; }
+
+  // ===== Leaflet =====
+  let lmap = null;
+  let incidentMarker = null;
+
+  function initMap(){
+    const mapEl = $('map'); if(!mapEl) return;
+    lmap = L.map(mapEl).setView([14.2800, -89.8750], 14);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(lmap);
+  }
+
+  function updateMapForIncident(inc){
+    if(!lmap) initMap();
+    if(!inc || inc.lat == null || inc.lng == null){
+      $('mapCaption').textContent = 'Incidencia sin ubicación registrada.';
+      $('mapInfo').textContent = '';
+      if(incidentMarker){ lmap.removeLayer(incidentMarker); incidentMarker = null; }
+      return;
+    }
+    const pos = L.latLng(inc.lat, inc.lng);
+    if(!incidentMarker){
+      incidentMarker = L.marker(pos).addTo(lmap);
+    } else {
+      incidentMarker.setLatLng(pos);
+    }
+    lmap.setView(pos, 16);
+    $('mapCaption').textContent = 'Ubicación de la incidencia.';
+    $('mapInfo').textContent = inc.lat.toFixed(5) + ', ' + inc.lng.toFixed(5);
+  }
+
+  // ===== Drivers & Rutas =====
+  async function loadDrivers(){
+    const roles = ['conductor','operador'];
+    const seen = new Set();
+    for (const role of roles){
+      const qRef = query(collection(db, 'users'), where('role','==', role));
+      const snap = await getDocs(qRef);
+      snap.forEach(d => {
+        const uid = d.id;
+        if(seen.has(uid)) return;
+        const u = d.data();
+        if(u?.active === false || u?.status === 'inactivo') return;
+        const displayName = u.displayName || u.email || uid;
+        state.driversMap.set(uid, { uid, displayName, email: u.email || '' });
+        seen.add(uid);
+      });
+    }
+    state.driversList = Array.from(state.driversMap.values())
+      .sort((a,b) => (a.displayName||'').localeCompare(b.displayName||''));
+    populateDriverSelect();
+  }
+
+  function populateDriverSelect(){
+    const sel = $('fDriver');
+    if(!sel) return;
+    const current = sel.value;
+    sel.innerHTML = '<option value="">Todos los choferes</option>';
+    state.driversList.forEach(d => {
+      const o = document.createElement('option');
+      o.value = d.uid;
+      o.textContent = d.displayName || d.email || d.uid;
+      sel.appendChild(o);
+    });
+    if(current) sel.value = current;
+  }
+
+  async function loadRoutes(){
+    const qRef = query(collection(db, 'rutas'), orderBy('nombre', 'asc'));
+    const snap = await getDocs(qRef);
+    state.routesMap.clear();
+    state.routesList = [];
+    snap.forEach(d => {
+      const data = d.data();
+      const r = { id: d.id, ...data };
+      state.routesMap.set(d.id, r);
+      state.routesList.push(r);
+    });
+    populateRutaSelect();
+  }
+
+  function populateRutaSelect(){
+    const sel = $('fRuta');
+    if(!sel) return;
+    const current = sel.value;
+    sel.innerHTML = '<option value="">Todas las rutas</option>';
+    state.routesList.forEach(r => {
+      const o = document.createElement('option');
+      o.value = r.id;
+      o.textContent = r.nombre || r.id;
+      sel.appendChild(o);
+    });
+    if(current) sel.value = current;
+  }
+
+  function resolveDriverName(driverUid){
+    if(driverUid && state.driversMap.has(driverUid)){
+      const d = state.driversMap.get(driverUid);
+      return d.displayName || d.email || driverUid;
+    }
+    return '—';
+  }
+
+  function resolveRouteName(rutaId){
+    if(rutaId && state.routesMap.has(rutaId)){
+      const r = state.routesMap.get(rutaId);
+      return r.nombre || rutaId;
+    }
+    return '—';
+  }
+
+  function resolveRouteZona(rutaId){
+    if(rutaId && state.routesMap.has(rutaId)){
+      const r = state.routesMap.get(rutaId);
+      return r.zona || '—';
+    }
+    return '—';
+  }
+
+  // ===== Filtros & Tabla =====
+  function applyFilters(){
+    state.filters.q = norm($('q').value);
+    state.filters.fechaPreset = $('fFechaPreset').value;
+    state.filters.desde = parseDateInput($('fDesde').value);
+    state.filters.hasta = parseDateInput($('fHasta').value);
+    state.filters.driver = $('fDriver').value;
+    state.filters.ruta = $('fRuta').value;
+    state.filters.tipo = $('fTipo').value;
+    state.filters.estado = $('fEstado').value;
+    drawTableAndKpis();
+  }
+
+  function clearFilters(){
+    $('q').value = '';
+    $('fFechaPreset').value = 'hoy';
+    $('fDesde').value = '';
+    $('fHasta').value = '';
+    $('fDriver').value = '';
+    $('fRuta').value = '';
+    $('fTipo').value = '';
+    $('fEstado').value = '';
+    state.filters = {
+      q: '',
+      fechaPreset: 'hoy',
+      desde: null,
+      hasta: null,
+      driver: '',
+      ruta: '',
+      tipo: '',
+      estado: ''
+    };
+    drawTableAndKpis();
+  }
+
+  function matchDateFilter(inc){
+    const ts = getIncTimestamp(inc);
+    const d = ts?.toDate?.() || null;
+    if(!d) return true;
+    const now = new Date();
+    const todayStart = startOfDay(now);
+    const todayEnd = endOfDay(now);
+    const preset = state.filters.fechaPreset;
+
+    if(preset === 'todo') return true;
+
+    if(preset === 'hoy'){
+      return d >= todayStart && d <= todayEnd;
+    }
+    if(preset === '7d'){
+      const from = new Date(now); from.setDate(from.getDate() - 7);
+      return d >= from && d <= todayEnd;
+    }
+    if(preset === '30d'){
+      const from = new Date(now); from.setDate(from.getDate() - 30);
+      return d >= from && d <= todayEnd;
+    }
+    if(preset === 'rango'){
+      const desde = state.filters.desde ? startOfDay(state.filters.desde) : null;
+      const hasta = state.filters.hasta ? endOfDay(state.filters.hasta) : null;
+      if(desde && d < desde) return false;
+      if(hasta && d > hasta) return false;
+      return true;
+    }
+    return true;
+  }
+
+  function matchFilters(inc){
+    const f = state.filters;
+    if(f.driver && inc.driverUid !== f.driver) return false;
+    if(f.ruta && inc.rutaId !== f.ruta) return false;
+    if(f.tipo && inc.tipo !== f.tipo) return false;
+    if(f.estado && inc.estado !== f.estado) return false;
+    if(!matchDateFilter(inc)) return false;
+
+    const q = f.q;
+    if(q){
+      const driverName = resolveDriverName(inc.driverUid);
+      const rutaName = resolveRouteName(inc.rutaId);
+      const zona = resolveRouteZona(inc.rutaId);
+      const text = [
+        driverName,
+        rutaName,
+        zona,
+        inc.tipo || '',
+        inc.descripcion || ''
+      ].join(' ');
+      if(!norm(text).includes(q)) return false;
+    }
+    return true;
+  }
+
+  function gatherTipos(incidents){
+    const set = new Set();
+    incidents.forEach(i => {
+      if(i.tipo) set.add(i.tipo);
+    });
+    return Array.from(set);
+  }
+
+  function ensureTipoOptions(){
+    const tipos = gatherTipos(state.incidents);
+    const sel = $('fTipo');
+    if(!sel) return;
+    const current = sel.value;
+    sel.innerHTML = '<option value="">Todos los tipos</option>';
+    tipos.sort().forEach(t => {
+      const o = document.createElement('option');
+      o.value = t;
+      o.textContent = t;
+      sel.appendChild(o);
+    });
+    if(current) sel.value = current;
+  }
+
+  function renderEstado(estado){
+    const e = estado === 'resuelta' ? 'resuelta' : 'pendiente';
+    const label = e === 'resuelta' ? 'Resuelta' : 'Pendiente';
+    return '<span class="status ' + e + '"><span style="font-size:10px;">●</span> ' + label + '</span>';
+  }
+
+  function drawTableAndKpis(){
+    const tb = document.querySelector('#tbl tbody'); if(!tb) return;
+    tb.innerHTML = '';
+
+    const filtered = state.incidents.filter(matchFilters);
+
+    // KPIs
+    const total = filtered.length;
+    const pend = filtered.filter(i => i.estado !== 'resuelta').length;
+    const res = filtered.filter(i => i.estado === 'resuelta').length;
+
+    $('kTotal').textContent = total;
+    $('kPend').textContent = pend;
+    $('kRes').textContent = res;
+
+    $('kTotalHint').textContent = total ? 'Incidencias en el rango seleccionado.' : 'Sin incidencias en el rango.';
+    $('kPendHint').textContent = pend ? 'Pendientes de revisión o acción.' : 'Sin incidencias pendientes.';
+    $('kResHint').textContent = res ? 'Marcadas como resueltas.' : 'Aún no hay incidencias resueltas.';
+
+    // Chofer con más incidencias
+    if(total){
+      const counts = new Map();
+      filtered.forEach(i => {
+        const uid = i.driverUid || '_sin';
+        counts.set(uid, (counts.get(uid) || 0) + 1);
+      });
+      let topUid = null, topCount = 0;
+      counts.forEach((cnt, uid) => {
+        if(cnt > topCount){ topCount = cnt; topUid = uid; }
+      });
+      const name = topUid && topUid !== '_sin' ? resolveDriverName(topUid) : '—';
+      $('kTopDriver').textContent = name;
+      $('kTopDriverHint').textContent = topUid ? (topCount + ' incidencia(s) en el periodo.') : '—';
+    } else {
+      $('kTopDriver').textContent = '—';
+      $('kTopDriverHint').textContent = 'Sin datos en el periodo.';
+    }
+
+    if(filtered.length === 0){
+      const tr = document.createElement('tr');
+      tr.innerHTML = '<td colspan="7" class="muted">Sin incidencias que coincidan con los filtros.</td>';
+      tb.appendChild(tr);
+      fillDetail(null);
+      return;
+    }
+
+    filtered
+      .sort((a,b) => {
+        const ta = getIncTimestamp(a)?.toDate?.() || new Date(0);
+        const tb_ = getIncTimestamp(b)?.toDate?.() || new Date(0);
+        return tb_ - ta; // más recientes primero
+      })
+      .forEach(inc => {
+        const tr = document.createElement('tr');
+        const fechaStr = formatTs(getIncTimestamp(inc));
+        const driverName = resolveDriverName(inc.driverUid);
+        const rutaName = resolveRouteName(inc.rutaId);
+        const zona = resolveRouteZona(inc.rutaId);
+        tr.innerHTML = `
+          <td>${fechaStr}</td>
+          <td>${driverName}</td>
+          <td>${rutaName}</td>
+          <td>${inc.tipo || '—'}</td>
+          <td>${renderEstado(inc.estado)}</td>
+          <td>${zona}</td>
+          <td>
+            <button class="btn ghost" onclick="previewIncident('${inc.id}')">Ver</button>
+          </td>
+        `;
+        tb.appendChild(tr);
+      });
+
+    // Si no hay nada seleccionado, seleccionamos la primera
+    if(!state.selectedId && filtered.length){
+      previewIncident(filtered[0].id);
+    }
+  }
+
+  // ===== Detalle =====
+  function fillDetail(inc){
+    if(!inc){
+      $('dFecha').textContent = '—';
+      $('dChofer').textContent = '—';
+      $('dRuta').textContent = '—';
+      $('dZona').textContent = '—';
+      $('dTipo').textContent = '—';
+      $('dEstado').textContent = '—';
+      $('dDescripcion').textContent = '—';
+      $('photoBlock').style.display = 'none';
+      $('mapCaption').textContent = 'Selecciona una incidencia para ver su ubicación.';
+      $('mapInfo').textContent = '';
+      $('btnToggleEstado').disabled = true;
+      return;
+    }
+    $('dFecha').textContent = formatTs(getIncTimestamp(inc));
+    $('dChofer').textContent = resolveDriverName(inc.driverUid);
+    $('dRuta').textContent = resolveRouteName(inc.rutaId);
+    $('dZona').textContent = resolveRouteZona(inc.rutaId);
+    $('dTipo').textContent = inc.tipo || '—';
+    $('dEstado').textContent = inc.estado === 'resuelta' ? 'Resuelta' : 'Pendiente';
+    $('dDescripcion').textContent = inc.descripcion || '—';
+
+    if(inc.fotoUrl){
+      $('photoBlock').style.display = 'block';
+      $('dFoto').src = inc.fotoUrl;
+      $('dFotoLink').href = inc.fotoUrl;
+    } else {
+      $('photoBlock').style.display = 'none';
+      $('dFoto').src = '';
+      $('dFotoLink').href = '#';
+    }
+
+    updateMapForIncident(inc);
+    updateToggleEstadoButton(inc);
+  }
+
+  function updateToggleEstadoButton(inc){
+    const btn = $('btnToggleEstado');
+    if(!inc || !state.adminActive){
+      btn.disabled = true;
+      btn.textContent = 'Cambiar estado';
+      return;
+    }
+    btn.disabled = false;
+    btn.textContent = inc.estado === 'resuelta'
+      ? 'Marcar como pendiente'
+      : 'Marcar como resuelta';
+  }
+
+  function previewIncident(id){
+    const inc = state.incidents.find(i => i.id === id);
+    state.selectedId = id;
+    if(!inc){
+      fillDetail(null);
+      return;
+    }
+    fillDetail(inc);
+  }
+
+  async function toggleEstadoIncident(){
+    if(!state.selectedId) return;
+    if(!state.adminActive){
+      alert('Sólo un administrador activo puede cambiar el estado.');
+      return;
+    }
+    const inc = state.incidents.find(i => i.id === state.selectedId);
+    if(!inc) return;
+    const next = inc.estado === 'resuelta' ? 'pendiente' : 'resuelta';
+    try{
+      await updateDoc(doc(db, 'incidents', state.selectedId), {
+        estado: next,
+        updatedAt: serverTimestamp()
+      });
+    } catch(e){
+      console.error(e);
+      alert('No se pudo actualizar el estado de la incidencia.');
+    }
+  }
+
+  // ===== Firestore =====
+  function subscribeIncidents(){
+    const qRef = query(collection(db, 'incidents'), orderBy('createdAt','desc'));
+    onSnapshot(qRef, (snap) => {
+      state.incidents = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      ensureTipoOptions();
+      drawTableAndKpis();
+
+      if(state.selectedId){
+        const inc = state.incidents.find(i => i.id === state.selectedId);
+        if(inc){
+          fillDetail(inc);
+        } else {
+          fillDetail(null);
+        }
+      }
+    });
+  }
+
+  // ===== Auth =====
+  onAuthStateChanged(auth, async (user) => {
+    state.authed = !!user;
+    if(!user){
+      const tb = document.querySelector('#tbl tbody');
+      if(tb) tb.innerHTML = '<tr><td colspan="7" class="muted">Inicia sesión para ver incidencias.</td></tr>';
+      $('kTotal').textContent = '0';
+      $('kPend').textContent = '0';
+      $('kRes').textContent = '0';
+      $('kTopDriver').textContent = '—';
+      $('btnToggleEstado').disabled = true;
+      return;
+    }
+
+    try{
+      const me = await getUserDoc(user.uid);
+      $('userName').textContent = me?.displayName || user.email || 'Usuario';
+      $('userRole').textContent = me?.role || '—';
+
+      state.adminActive = (me?.role === 'admin') && (me?.active === true || me?.status === 'activo');
+
+      await Promise.all([
+        loadDrivers(),
+        loadRoutes()
+      ]);
+      subscribeIncidents();
+    } catch(e){
+      console.error(e);
+    }
+  });
+
+  // ===== Init =====
+  (function init(){
+    initMap();
+    drawTableAndKpis();
+  })();
+
+  // Exponer para handlers inline
+  window.applyFilters = applyFilters;
+  window.clearFilters = clearFilters;
+  window.previewIncident = previewIncident;
+  window.toggleEstadoIncident = toggleEstadoIncident;
+</script>
+</body>
+</html>
